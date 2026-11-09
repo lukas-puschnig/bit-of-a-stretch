@@ -1,4 +1,18 @@
-import type { Exercise, Phase, Plan, ResolvedEntry, Routine, RoutineEntry } from './types'
+import {
+  TIMING,
+  type Exercise,
+  type Phase,
+  type Plan,
+  type ResolvedEntry,
+  type Routine,
+  type RoutineEntry,
+  type Side,
+} from './types'
+
+/** Time for one side: all repetitions with the releases between them. */
+function sideDuration(duration: number, reps: number, repRest: number): number {
+  return reps * duration + (reps - 1) * repRest
+}
 
 export function resolveEntry(
   entry: RoutineEntry,
@@ -11,27 +25,39 @@ export function resolveEntry(
   const switchTime = exercise.bilateral
     ? (entry.switchTime ?? exercise.switchTime ?? defaultSwitchTime)
     : 0
+  const reps = Math.max(1, entry.reps ?? exercise.reps ?? 1)
+  const repRest = reps > 1 ? (exercise.repRest ?? TIMING.relax.initial) : 0
+  const side = sideDuration(duration, reps, repRest)
   return {
     index,
     exercise,
     duration,
     bilateral: exercise.bilateral,
     switchTime,
-    restAfter: entry.restAfter ?? routine.restTime,
-    totalDuration: exercise.bilateral ? 2 * duration + switchTime : duration,
+    reps,
+    repRest,
+    restBefore: index === 0 ? 0 : (entry.restBefore ?? routine.restTime),
+    totalDuration: exercise.bilateral ? 2 * side + switchTime : side,
   }
 }
 
 /** Total time of a single exercise on its own, as shown in the library. */
 export function exerciseTotalDuration(exercise: Exercise, defaultSwitchTime: number): number {
-  if (!exercise.bilateral) return exercise.duration
-  return 2 * exercise.duration + (exercise.switchTime ?? defaultSwitchTime)
+  const reps = Math.max(1, exercise.reps ?? 1)
+  const side = sideDuration(
+    exercise.duration,
+    reps,
+    reps > 1 ? (exercise.repRest ?? TIMING.relax.initial) : 0,
+  )
+  if (!exercise.bilateral) return side
+  return 2 * side + (exercise.switchTime ?? defaultSwitchTime)
 }
 
 /**
  * Flattens a routine into the sequence of phases the timer plays:
- * prep, then per entry work (or left, switch, right), then rest between entries.
- * Phases with zero duration are left out; no rest follows the last entry.
+ * prep, then per entry its rest (not for the first) and work (or left, switch, right),
+ * with work split into repetitions and short releases where the exercise has them.
+ * Phases with zero duration are left out.
  */
 export function buildPlan(
   routine: Routine,
@@ -62,16 +88,46 @@ export function buildPlan(
 
   for (const entry of entries) {
     const entryIndex = entry.index
-    if (entry.bilateral) {
-      push({ kind: 'work', duration: entry.duration, entryIndex, side: 'left' })
-      push({ kind: 'switch', duration: entry.switchTime, entryIndex, side: 'right' })
-      push({ kind: 'work', duration: entry.duration, entryIndex, side: 'right' })
-    } else {
-      push({ kind: 'work', duration: entry.duration, entryIndex })
+    if (entryIndex > 0) push({ kind: 'rest', duration: entry.restBefore, entryIndex })
+
+    const side = (s?: Side) => {
+      const base = { entryIndex, ...(s && { side: s }) }
+      if (entry.reps === 1) {
+        push({ ...base, kind: 'work', duration: entry.duration })
+        return
+      }
+      for (let rep = 1; rep <= entry.reps; rep++) {
+        if (rep > 1) push({ ...base, kind: 'relax', duration: entry.repRest, rep })
+        push({ ...base, kind: 'work', duration: entry.duration, rep })
+      }
     }
-    const isLast = entryIndex === entries.length - 1
-    if (!isLast) push({ kind: 'rest', duration: entry.restAfter, entryIndex: entryIndex + 1 })
+
+    if (entry.bilateral) {
+      side('left')
+      push({ kind: 'switch', duration: entry.switchTime, entryIndex, side: 'right' })
+      side('right')
+    } else {
+      side()
+    }
   }
 
   return { entries, phases, totalDuration: clock, missingExerciseIds }
+}
+
+/**
+ * Older data stored the rest after an entry (`restAfter`). It now belongs to
+ * the entry that follows, so it moves along when entries are reordered.
+ */
+export function migrateRestAfter(routine: Routine): Routine {
+  const legacy = routine.entries as (RoutineEntry & { restAfter?: number })[]
+  if (!legacy.some((e) => 'restAfter' in e)) return routine
+  return {
+    ...routine,
+    entries: legacy.map(({ restAfter: _drop, ...entry }, i) => {
+      const before = legacy[i - 1]?.restAfter
+      return before !== undefined && entry.restBefore === undefined
+        ? { ...entry, restBefore: before }
+        : entry
+    }),
+  }
 }

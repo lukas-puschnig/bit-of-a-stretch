@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from '../lib/i18n/i18n.svelte'
+  import { timingLabel } from '../lib/describe'
   import type { ResolvedEntry } from '../lib/model/types'
   import { formatDuration } from '../lib/util/format'
 
@@ -18,11 +18,6 @@
     const item = list?.querySelector<HTMLElement>(`[data-index="${current}"]`)
     item?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   })
-
-  const detail = (entry: ResolvedEntry) =>
-    entry.bilateral
-      ? t('entry.bilateral', { duration: formatDuration(entry.duration) })
-      : formatDuration(entry.duration)
 </script>
 
 <ol bind:this={list} class="flex flex-col gap-1.5">
@@ -47,7 +42,7 @@
         >
         <span class="min-w-0 flex-1">
           <span class="block truncate font-medium">{entry.exercise.name}</span>
-          <span class="block text-xs text-muted">{detail(entry)}</span>
+          <span class="block text-xs text-muted">{timingLabel(entry)}</span>
         </span>
         <span class="text-sm text-muted tabular-nums">{formatDuration(entry.totalDuration)}</span>
       </button>

@@ -3,12 +3,18 @@
   import { i18n, t } from './lib/i18n/i18n.svelte'
   import { router } from './lib/router.svelte'
   import { library } from './lib/stores/library.svelte'
+  import { training } from './lib/stores/training.svelte'
   import { useTheme } from './lib/theme'
   import DataView from './views/DataView.svelte'
   import ExerciseLibrary from './views/ExerciseLibrary.svelte'
   import HomeView from './views/HomeView.svelte'
   import PlayerView from './views/PlayerView.svelte'
   import RoutineEditor from './views/RoutineEditor.svelte'
+  import LiftLibrary from './views/training/LiftLibrary.svelte'
+  import TemplateEditor from './views/training/TemplateEditor.svelte'
+  import TrainingHome from './views/training/TrainingHome.svelte'
+  import WorkoutDetail from './views/training/WorkoutDetail.svelte'
+  import WorkoutView from './views/training/WorkoutView.svelte'
 
   const route = $derived(router.route)
 
@@ -22,7 +28,7 @@
   })
 </script>
 
-{#if !library.ready}
+{#if !library.ready || !training.ready}
   <div class="grid h-dvh place-items-center text-muted">{t('app.loading')}</div>
 {:else if route.name === 'play'}
   {@const routine = library.routine(route.routine)}
@@ -41,6 +47,22 @@
   <ExerciseLibrary />
 {:else if route.name === 'data'}
   <DataView />
+{:else if route.name === 'workout' && training.active}
+  {#key training.active.id}
+    <WorkoutView />
+  {/key}
+{:else if route.name === 'workout-detail' && training.workout(route.id)}
+  {#key route.id}
+    <WorkoutDetail workout={training.workout(route.id)!} />
+  {/key}
+{:else if route.name === 'edit-template'}
+  {#key route.id}
+    <TemplateEditor original={route.id ? training.template(route.id) : undefined} />
+  {/key}
+{:else if route.name === 'lifts'}
+  <LiftLibrary />
+{:else if route.name === 'training' || route.name === 'workout' || route.name === 'workout-detail'}
+  <TrainingHome />
 {:else}
   <HomeView />
 {/if}

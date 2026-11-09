@@ -4,6 +4,7 @@ import type { PhaseKind } from './types'
 export const PHASE_COLOR: Record<PhaseKind, string> = {
   prep: 'var(--color-phase-prep)',
   work: 'var(--color-phase-work)',
+  relax: 'var(--color-phase-relax)',
   switch: 'var(--color-phase-switch)',
   rest: 'var(--color-phase-rest)',
 }

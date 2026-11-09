@@ -1,0 +1,317 @@
+[
+  {
+    "id": "bench-press",
+    "muscle": "chest",
+    "tracking": "weightReps",
+    "name": { "de": "Bankdrücken (Langhantel)", "en": "Bench press (barbell)" }
+  },
+  {
+    "id": "bench-press-db",
+    "muscle": "chest",
+    "tracking": "weightReps",
+    "name": { "de": "Bankdrücken (Kurzhantel)", "en": "Bench press (dumbbell)" }
+  },
+  {
+    "id": "incline-bench-db",
+    "muscle": "chest",
+    "tracking": "weightReps",
+    "name": { "de": "Schrägbankdrücken (Kurzhantel)", "en": "Incline bench press (dumbbell)" }
+  },
+  {
+    "id": "chest-fly",
+    "muscle": "chest",
+    "tracking": "weightReps",
+    "name": { "de": "Butterfly (Maschine)", "en": "Chest fly (machine)" }
+  },
+  {
+    "id": "cable-crossover",
+    "muscle": "chest",
+    "tracking": "weightReps",
+    "name": { "de": "Cable Crossover", "en": "Cable crossover" }
+  },
+  {
+    "id": "push-up",
+    "muscle": "chest",
+    "tracking": "reps",
+    "name": { "de": "Liegestütze", "en": "Push-up" }
+  },
+  { "id": "dip", "muscle": "chest", "tracking": "reps", "name": { "de": "Dips", "en": "Dips" } },
+
+  {
+    "id": "pull-up",
+    "muscle": "back",
+    "tracking": "reps",
+    "name": { "de": "Klimmzüge", "en": "Pull-up" }
+  },
+  {
+    "id": "chin-up",
+    "muscle": "back",
+    "tracking": "reps",
+    "name": { "de": "Klimmzüge (Untergriff)", "en": "Chin-up" }
+  },
+  {
+    "id": "lat-pulldown",
+    "muscle": "back",
+    "tracking": "weightReps",
+    "name": { "de": "Latzug", "en": "Lat pulldown" }
+  },
+  {
+    "id": "barbell-row",
+    "muscle": "back",
+    "tracking": "weightReps",
+    "name": { "de": "Rudern (Langhantel)", "en": "Bent-over row (barbell)" }
+  },
+  {
+    "id": "db-row",
+    "muscle": "back",
+    "tracking": "weightReps",
+    "name": { "de": "Einarmiges Rudern (Kurzhantel)", "en": "One-arm row (dumbbell)" }
+  },
+  {
+    "id": "cable-row",
+    "muscle": "back",
+    "tracking": "weightReps",
+    "name": { "de": "Rudern am Kabel (sitzend)", "en": "Seated cable row" }
+  },
+  {
+    "id": "deadlift",
+    "muscle": "back",
+    "tracking": "weightReps",
+    "name": { "de": "Kreuzheben", "en": "Deadlift" }
+  },
+  {
+    "id": "back-extension",
+    "muscle": "back",
+    "tracking": "reps",
+    "name": { "de": "Rückenstrecker", "en": "Back extension" }
+  },
+
+  {
+    "id": "overhead-press",
+    "muscle": "shoulders",
+    "tracking": "weightReps",
+    "name": { "de": "Schulterdrücken (Langhantel)", "en": "Overhead press (barbell)" }
+  },
+  {
+    "id": "shoulder-press-db",
+    "muscle": "shoulders",
+    "tracking": "weightReps",
+    "name": { "de": "Schulterdrücken (Kurzhantel)", "en": "Shoulder press (dumbbell)" }
+  },
+  {
+    "id": "lateral-raise",
+    "muscle": "shoulders",
+    "tracking": "weightReps",
+    "name": { "de": "Seitheben", "en": "Lateral raise" }
+  },
+  {
+    "id": "face-pull",
+    "muscle": "shoulders",
+    "tracking": "weightReps",
+    "name": { "de": "Face Pulls", "en": "Face pull" }
+  },
+  {
+    "id": "reverse-fly",
+    "muscle": "shoulders",
+    "tracking": "weightReps",
+    "name": { "de": "Reverse Butterfly", "en": "Reverse fly" }
+  },
+
+  {
+    "id": "biceps-curl",
+    "muscle": "arms",
+    "tracking": "weightReps",
+    "name": { "de": "Bizepscurls (Kurzhantel)", "en": "Biceps curl (dumbbell)" }
+  },
+  {
+    "id": "barbell-curl",
+    "muscle": "arms",
+    "tracking": "weightReps",
+    "name": { "de": "Bizepscurls (Langhantel)", "en": "Biceps curl (barbell)" }
+  },
+  {
+    "id": "hammer-curl",
+    "muscle": "arms",
+    "tracking": "weightReps",
+    "name": { "de": "Hammercurls", "en": "Hammer curl" }
+  },
+  {
+    "id": "triceps-pushdown",
+    "muscle": "arms",
+    "tracking": "weightReps",
+    "name": { "de": "Trizepsdrücken am Kabel", "en": "Triceps pushdown" }
+  },
+  {
+    "id": "skull-crusher",
+    "muscle": "arms",
+    "tracking": "weightReps",
+    "name": { "de": "French Press", "en": "Skull crusher" }
+  },
+  {
+    "id": "overhead-triceps-ext",
+    "muscle": "arms",
+    "tracking": "weightReps",
+    "name": { "de": "Trizepsstrecken über Kopf", "en": "Overhead triceps extension" }
+  },
+
+  {
+    "id": "squat",
+    "muscle": "legs",
+    "tracking": "weightReps",
+    "name": { "de": "Kniebeuge (Langhantel)", "en": "Squat (barbell)" }
+  },
+  {
+    "id": "goblet-squat",
+    "muscle": "legs",
+    "tracking": "weightReps",
+    "name": { "de": "Goblet Squat", "en": "Goblet squat" }
+  },
+  {
+    "id": "front-squat",
+    "muscle": "legs",
+    "tracking": "weightReps",
+    "name": { "de": "Frontkniebeuge", "en": "Front squat" }
+  },
+  {
+    "id": "leg-press",
+    "muscle": "legs",
+    "tracking": "weightReps",
+    "name": { "de": "Beinpresse", "en": "Leg press" }
+  },
+  {
+    "id": "lunge",
+    "muscle": "legs",
+    "tracking": "weightReps",
+    "name": { "de": "Ausfallschritte (Kurzhantel)", "en": "Lunge (dumbbell)" }
+  },
+  {
+    "id": "bulgarian-split-squat",
+    "muscle": "legs",
+    "tracking": "weightReps",
+    "name": { "de": "Bulgarian Split Squat", "en": "Bulgarian split squat" }
+  },
+  {
+    "id": "leg-extension",
+    "muscle": "legs",
+    "tracking": "weightReps",
+    "name": { "de": "Beinstrecker", "en": "Leg extension" }
+  },
+  {
+    "id": "leg-curl",
+    "muscle": "legs",
+    "tracking": "weightReps",
+    "name": { "de": "Beinbeuger", "en": "Leg curl" }
+  },
+  {
+    "id": "romanian-deadlift",
+    "muscle": "legs",
+    "tracking": "weightReps",
+    "name": { "de": "Rumänisches Kreuzheben", "en": "Romanian deadlift" }
+  },
+  {
+    "id": "calf-raise",
+    "muscle": "legs",
+    "tracking": "weightReps",
+    "name": { "de": "Wadenheben", "en": "Calf raise" }
+  },
+
+  {
+    "id": "hip-thrust",
+    "muscle": "glutes",
+    "tracking": "weightReps",
+    "name": { "de": "Hip Thrust", "en": "Hip thrust" }
+  },
+  {
+    "id": "glute-bridge",
+    "muscle": "glutes",
+    "tracking": "reps",
+    "name": { "de": "Glute Bridge", "en": "Glute bridge" }
+  },
+  {
+    "id": "hip-abduction",
+    "muscle": "glutes",
+    "tracking": "weightReps",
+    "name": { "de": "Abduktoren (Maschine)", "en": "Hip abduction (machine)" }
+  },
+
+  {
+    "id": "plank",
+    "muscle": "core",
+    "tracking": "duration",
+    "name": { "de": "Unterarmstütz", "en": "Plank" }
+  },
+  {
+    "id": "side-plank",
+    "muscle": "core",
+    "tracking": "duration",
+    "name": { "de": "Seitstütz", "en": "Side plank" }
+  },
+  {
+    "id": "crunch",
+    "muscle": "core",
+    "tracking": "reps",
+    "name": { "de": "Crunches", "en": "Crunch" }
+  },
+  {
+    "id": "hanging-leg-raise",
+    "muscle": "core",
+    "tracking": "reps",
+    "name": { "de": "Beinheben hängend", "en": "Hanging leg raise" }
+  },
+  {
+    "id": "ab-wheel",
+    "muscle": "core",
+    "tracking": "reps",
+    "name": { "de": "Ab Wheel", "en": "Ab wheel rollout" }
+  },
+  {
+    "id": "dead-bug",
+    "muscle": "core",
+    "tracking": "reps",
+    "name": { "de": "Dead Bug", "en": "Dead bug" }
+  },
+
+  {
+    "id": "running",
+    "muscle": "cardio",
+    "tracking": "distanceDuration",
+    "name": { "de": "Laufen", "en": "Running" }
+  },
+  {
+    "id": "cycling",
+    "muscle": "cardio",
+    "tracking": "distanceDuration",
+    "name": { "de": "Radfahren", "en": "Cycling" }
+  },
+  {
+    "id": "rowing-machine",
+    "muscle": "cardio",
+    "tracking": "distanceDuration",
+    "name": { "de": "Rudergerät", "en": "Rowing machine" }
+  },
+  {
+    "id": "jump-rope",
+    "muscle": "cardio",
+    "tracking": "duration",
+    "name": { "de": "Seilspringen", "en": "Jump rope" }
+  },
+
+  {
+    "id": "kettlebell-swing",
+    "muscle": "fullBody",
+    "tracking": "weightReps",
+    "name": { "de": "Kettlebell Swing", "en": "Kettlebell swing" }
+  },
+  {
+    "id": "burpee",
+    "muscle": "fullBody",
+    "tracking": "reps",
+    "name": { "de": "Burpees", "en": "Burpee" }
+  },
+  {
+    "id": "farmers-walk",
+    "muscle": "fullBody",
+    "tracking": "duration",
+    "name": { "de": "Farmer's Walk", "en": "Farmer's walk" }
+  }
+]

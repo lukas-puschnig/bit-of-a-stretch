@@ -1,8 +1,10 @@
 import { detectLocale, type Locale } from '../i18n/translate'
 import { createBackup, mergeBy, type Backup } from '../model/backup'
 import { missingCatalogExercises, missingCatalogRoutines, sampleLibrary } from '../model/catalog'
+import { migrateRestAfter } from '../model/plan'
 import { DEFAULT_SETTINGS, type Exercise, type Routine, type Settings } from '../model/types'
-import { requestPersistentStorage, Storage } from '../storage/db'
+import { openStorage, requestPersistentStorage, type Storage } from '../storage/db'
+import type { TrainingData } from '../training/validation'
 
 export type ImportMode = 'replace' | 'merge'
 
@@ -26,12 +28,14 @@ class Library {
 
   async init() {
     try {
-      this.storage = await Storage.open()
+      this.storage = await openStorage()
       const stored = await this.storage.load()
       if (stored.initialized) {
         this.exercises = stored.exercises
-        this.routines = stored.routines
+        // Saved again with the new shape the next time the routine is saved.
+        this.routines = stored.routines.map(migrateRestAfter)
         this.settings = { ...DEFAULT_SETTINGS, ...stored.settings }
+        await this.adoptCatalogRepetitions()
       } else {
         await this.loadSampleData(detectLocale())
       }
@@ -92,11 +96,13 @@ class Library {
     await this.write((s) => s.putSettings(settings))
   }
 
-  exportBackup(): Backup {
+  exportBackup(training?: TrainingData): Backup {
     return createBackup(
       $state.snapshot(this.exercises),
       $state.snapshot(this.routines),
       $state.snapshot(this.settings),
+      new Date(),
+      training,
     )
   }
 
@@ -178,6 +184,27 @@ class Library {
       for (const routine of routines) await s.putRoutine(routine, order)
     })
     return { exercises: exercises.length, routines: routines.length }
+  }
+
+  /**
+   * Catalog exercises that became repetition exercises (e.g. chin tucks) get
+   * the new timing once, unless the user already gave them repetitions.
+   */
+  private async adoptCatalogRepetitions() {
+    const flag = 'catalog-reps-v1'
+    if (!this.storage || (await this.storage.hasFlag(flag))) return
+    const catalog = new Map(sampleLibrary(this.settings.language).exercises.map((e) => [e.id, e]))
+    const upgraded = this.exercises.flatMap((e) => {
+      const source = catalog.get(e.id)
+      if (!source?.reps || e.reps) return []
+      const { reps, repRest, duration } = source
+      return [{ ...e, duration, reps, ...(repRest !== undefined && { repRest }) }]
+    })
+    this.exercises = sortByName(mergeBy(this.exercises, upgraded, (e) => e.id))
+    await this.write(async (s) => {
+      for (const exercise of upgraded) await s.putExercise(exercise)
+      await s.setFlag(flag)
+    })
   }
 
   private applySampleData(locale: Locale) {

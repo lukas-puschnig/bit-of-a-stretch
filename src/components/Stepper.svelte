@@ -14,6 +14,8 @@
     size?: 'md' | 'sm'
     /** Hide the visible label, e.g. when the surrounding card already names it. */
     hideLabel?: boolean
+    /** Shown after the number; seconds by default. */
+    unit?: string
   }
 
   let {
@@ -24,6 +26,7 @@
     fallback,
     size = 'md',
     hideLabel = false,
+    unit = 's',
   }: Props = $props()
 
   const id = $props.id()
@@ -82,7 +85,7 @@
       />
       <span
         class="pointer-events-none absolute inset-y-0 right-2 grid place-items-center text-xs text-muted"
-        >s</span
+        >{unit}</span
       >
     </div>
     <button
@@ -100,10 +103,10 @@
       <button
         type="button"
         class="underline hover:text-fg"
-        aria-label="{t('stepper.reset')} ({fallback} s)"
+        aria-label="{t('stepper.reset')} ({fallback} {unit})"
         onclick={() => (value = undefined)}
       >
-        {size === 'sm' ? `↺ ${fallback} s` : `${t('stepper.reset')} (${fallback} s)`}
+        {size === 'sm' ? `↺ ${fallback} ${unit}` : `${t('stepper.reset')} (${fallback} ${unit})`}
       </button>
     </p>
   {/if}

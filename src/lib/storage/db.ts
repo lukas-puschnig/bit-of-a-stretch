@@ -1,19 +1,38 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Exercise, Routine, Settings } from '../model/types'
+import type { Lift, Template, Workout } from '../training/types'
+import type { TrainingData } from '../training/validation'
 
 interface StretchDB extends DBSchema {
   exercises: { key: string; value: Exercise }
   routines: { key: string; value: Routine }
   /** Ordering of routines and other small records. */
   meta: { key: string; value: unknown }
+  /** Custom workout exercises; catalog ones come from the bundle. */
+  lifts: { key: string; value: Lift }
+  templates: { key: string; value: Template }
+  /** Finished workouts. The running one lives in `meta`. */
+  workouts: { key: string; value: Workout }
 }
 
+type TrainingStore = 'lifts' | 'templates' | 'workouts'
+
 const DB_NAME = 'bit-of-a-stretch'
-const DB_VERSION = 1
+const DB_VERSION = 2
 
 const META_SETTINGS = 'settings'
 const META_ROUTINE_ORDER = 'routineOrder'
 const META_INITIALIZED = 'initialized'
+const META_ACTIVE_WORKOUT = 'activeWorkout'
+const META_TEMPLATE_ORDER = 'templateOrder'
+
+let shared: Promise<Storage> | undefined
+
+/** The app's single connection, shared by the stretching and training stores. */
+export function openStorage(): Promise<Storage> {
+  shared ??= Storage.open()
+  return shared
+}
 
 export interface StoredData {
   exercises: Exercise[]
@@ -27,10 +46,17 @@ export class Storage {
 
   static async open(name = DB_NAME): Promise<Storage> {
     const db = await openDB<StretchDB>(name, DB_VERSION, {
-      upgrade(db) {
-        db.createObjectStore('exercises', { keyPath: 'id' })
-        db.createObjectStore('routines', { keyPath: 'name' })
-        db.createObjectStore('meta')
+      upgrade(db, oldVersion) {
+        if (oldVersion < 1) {
+          db.createObjectStore('exercises', { keyPath: 'id' })
+          db.createObjectStore('routines', { keyPath: 'name' })
+          db.createObjectStore('meta')
+        }
+        if (oldVersion < 2) {
+          db.createObjectStore('lifts', { keyPath: 'id' })
+          db.createObjectStore('templates', { keyPath: 'id' })
+          db.createObjectStore('workouts', { keyPath: 'id' })
+        }
       },
     })
     return new Storage(db)
@@ -103,6 +129,70 @@ export class Storage {
 
   async putSettings(settings: Settings): Promise<void> {
     await this.db.put('meta', settings, META_SETTINGS)
+  }
+
+  /** One-off data upgrades record here that they ran. */
+  async hasFlag(name: string): Promise<boolean> {
+    return (await this.db.get('meta', `flag:${name}`)) === true
+  }
+
+  async setFlag(name: string): Promise<void> {
+    await this.db.put('meta', true, `flag:${name}`)
+  }
+
+  async loadTraining(): Promise<TrainingData & { active: Workout | undefined }> {
+    const tx = this.db.transaction(['lifts', 'templates', 'workouts', 'meta'])
+    const [lifts, templates, workouts, active, order] = await Promise.all([
+      tx.objectStore('lifts').getAll(),
+      tx.objectStore('templates').getAll(),
+      tx.objectStore('workouts').getAll(),
+      tx.objectStore('meta').get(META_ACTIVE_WORKOUT),
+      tx.objectStore('meta').get(META_TEMPLATE_ORDER),
+    ])
+    const rank = new Map((Array.isArray(order) ? order : []).map((id, i) => [id, i]))
+    return {
+      lifts,
+      templates: templates.sort(
+        (a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity),
+      ),
+      workouts: workouts.sort((a, b) => b.startedAt - a.startedAt),
+      active: active as Workout | undefined,
+    }
+  }
+
+  async put<S extends TrainingStore>(store: S, value: StretchDB[S]['value']): Promise<void> {
+    await this.db.put(store, value)
+  }
+
+  async delete(store: TrainingStore, id: string): Promise<void> {
+    await this.db.delete(store, id)
+  }
+
+  async putTemplateOrder(ids: string[]): Promise<void> {
+    await this.db.put('meta', ids, META_TEMPLATE_ORDER)
+  }
+
+  /** Saves or clears the running workout. */
+  async putActiveWorkout(workout: Workout | undefined): Promise<void> {
+    if (workout) await this.db.put('meta', workout, META_ACTIVE_WORKOUT)
+    else await this.db.delete('meta', META_ACTIVE_WORKOUT)
+  }
+
+  /** Replaces all training data, e.g. from a backup. */
+  async replaceTraining(data: TrainingData): Promise<void> {
+    const stores = ['lifts', 'templates', 'workouts'] as const
+    const tx = this.db.transaction([...stores, 'meta'], 'readwrite')
+    await Promise.all(stores.map((s) => tx.objectStore(s).clear()))
+    await Promise.all([
+      ...data.lifts.map((l) => tx.objectStore('lifts').put(l)),
+      ...data.templates.map((t) => tx.objectStore('templates').put(t)),
+      ...data.workouts.map((w) => tx.objectStore('workouts').put(w)),
+      tx.objectStore('meta').put(
+        data.templates.map((t) => t.id),
+        META_TEMPLATE_ORDER,
+      ),
+    ])
+    await tx.done
   }
 
   close() {

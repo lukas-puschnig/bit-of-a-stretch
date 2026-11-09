@@ -10,16 +10,19 @@
   import { announcement } from '../lib/audio/announcements'
   import { Beeper } from '../lib/audio/beeper'
   import { Announcer } from '../lib/audio/speech'
+  import Icon from '../components/Icon.svelte'
+  import { holdLabel } from '../lib/describe'
   import { buildPlan } from '../lib/model/plan'
   import { t, tc } from '../lib/i18n/i18n.svelte'
   import { exerciseImage } from '../lib/images'
   import { PHASE_COLOR } from '../lib/model/phaseStyle'
-  import type { Routine } from '../lib/model/types'
-  import { router } from '../lib/router.svelte'
+  import type { Phase, Routine } from '../lib/model/types'
+  import { href, router } from '../lib/router.svelte'
   import { library } from '../lib/stores/library.svelte'
+  import { rememberRoutine } from '../lib/stores/recent'
   import { Player } from '../lib/timer/player.svelte'
   import { ScreenWakeLock } from '../lib/timer/wakeLock'
-  import { formatClock, formatCountdown, formatDuration } from '../lib/util/format'
+  import { formatClock, formatCountdown } from '../lib/util/format'
 
   interface Props {
     routine: Routine
@@ -31,6 +34,20 @@
   const announcer = new Announcer()
   const wakeLock = new ScreenWakeLock()
 
+  /** How long the "well done" screen stays before returning home. */
+  const RETURN_HOME_MS = 3000
+  let returnHome: ReturnType<typeof setTimeout> | undefined
+
+  /**
+   * Within repetitions the hold and release tones are signal enough; a 3-2-1
+   * countdown on every short hold would be constant beeping. Only the last
+   * hold of a side counts down.
+   */
+  function countsDown(phase: Phase | undefined) {
+    if (phase?.rep === undefined) return true
+    return phase.kind === 'work' && phase.rep === plan.entries[phase.entryIndex]?.reps
+  }
+
   // The plan is fixed for the lifetime of this view; App re-creates the view per routine.
   // svelte-ignore state_referenced_locally
   const player = new Player(
@@ -38,9 +55,13 @@
     (event, phase) => {
       const { audioEnabled, voiceEnabled, language } = library.settings
       if (audioEnabled) {
-        if (event.type === 'countdown') beeper.countdown()
-        else if (event.type === 'finished') beeper.gong()
+        if (event.type === 'countdown') {
+          if (countsDown(phase)) beeper.countdown()
+        } else if (event.type === 'finished') beeper.gong()
         else if (phase) beeper.phaseStart(phase.kind)
+      }
+      if (event.type === 'finished') {
+        returnHome = setTimeout(() => router.go({ name: 'home' }), RETURN_HOME_MS)
       }
       const text = voiceEnabled ? announcement(event, player.plan, language) : undefined
       // Let the phase beep sound first instead of talking over it.
@@ -49,18 +70,26 @@
   )
   const plan = player.plan
 
+  // svelte-ignore state_referenced_locally
+  rememberRoutine(routine.name)
+
   $effect(() => {
     if (player.running) void wakeLock.enable()
     else void wakeLock.disable()
   })
 
   onDestroy(() => {
+    clearTimeout(returnHome)
     player.destroy()
     announcer.destroy()
     void wakeLock.destroy()
   })
 
   const finished = $derived(player.state.status === 'finished')
+  // Stepping back or restarting from the finish screen stays here.
+  $effect(() => {
+    if (!finished) clearTimeout(returnHome)
+  })
   const phase = $derived(player.phase)
   const entry = $derived(player.entry)
   const color = $derived(phase ? PHASE_COLOR[phase.kind] : PHASE_COLOR.prep)
@@ -156,7 +185,13 @@
             {color}
             image={imageUrl}
             digits={finished ? '✓' : formatCountdown(remainingSeconds)}
-            label={finished ? t('player.finished') : phase ? t(`phase.${phase.kind}`) : ''}
+            label={finished
+              ? t('player.finished')
+              : phase?.kind === 'work' && phase.rep && entry
+                ? t('player.rep', { current: phase.rep, total: entry.reps })
+                : phase
+                  ? t(`phase.${phase.kind}`)
+                  : ''}
             mirrored={phase?.side === 'right'}
             paused={player.state.status === 'paused'}
             ontoggle={toggle}
@@ -169,6 +204,10 @@
             <p class="mt-1 text-muted">
               {formatClock(plan.totalDuration)} · {tc('count.exercises', plan.entries.length)}
             </p>
+            <a class="mt-3 btn-secondary" href={href({ name: 'home' })}>
+              <Icon name="home" class="size-4" />
+              {t('player.backHome')}
+            </a>
           {:else if entry && phase}
             <p class="text-xs font-medium tracking-wide text-muted uppercase">
               {upcoming ? `${t('player.upNext')} ·` : ''}
@@ -187,8 +226,8 @@
             {/if}
             <p class="mt-1 text-sm text-muted">
               {entry.bilateral
-                ? t('player.perSide', { duration: formatDuration(entry.duration) })
-                : formatDuration(entry.duration)}
+                ? t('player.perSide', { duration: holdLabel(entry.duration, entry.reps) })
+                : holdLabel(entry.duration, entry.reps)}
             </p>
           {/if}
         </section>

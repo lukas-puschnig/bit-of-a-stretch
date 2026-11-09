@@ -6,6 +6,7 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import { holdLabel } from '../lib/describe'
   import { t } from '../lib/i18n/i18n.svelte'
   import { exerciseImage } from '../lib/images'
   import { exerciseTotalDuration } from '../lib/model/plan'
@@ -54,13 +55,14 @@
       .filter((g) => g.items.length > 0),
   )
 
-  const detail = (e: Exercise) =>
-    e.bilateral
-      ? t('library.bilateralDetail', {
-          duration: formatDuration(e.duration),
-          total: formatDuration(exerciseTotalDuration(e, library.settings.defaultSwitchTime)),
-        })
-      : formatDuration(e.duration)
+  const detail = (e: Exercise) => {
+    const params = {
+      duration: holdLabel(e.duration, e.reps),
+      total: formatDuration(exerciseTotalDuration(e, library.settings.defaultSwitchTime)),
+    }
+    if (e.bilateral) return t('library.bilateralDetail', params)
+    return (e.reps ?? 1) > 1 ? t('library.repsDetail', params) : params.duration
+  }
 </script>
 
 <div class="sticky z-10 -mx-4 bg-bg/90 px-4 pt-1 pb-3 backdrop-blur {stickyClass}">

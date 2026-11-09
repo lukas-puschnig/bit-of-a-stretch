@@ -16,7 +16,8 @@ describe.each(LOCALES)('sample library (%s)', (locale) => {
   it('gives every exercise a category and a stepper-friendly duration', () => {
     for (const exercise of library.exercises) {
       expect(exercise.category, exercise.id).toBeDefined()
-      expect(exercise.duration % TIMING.duration.step, exercise.id).toBe(0)
+      const step = exercise.reps ? TIMING.hold.step : TIMING.duration.step
+      expect(exercise.duration % step, exercise.id).toBe(0)
     }
   })
 

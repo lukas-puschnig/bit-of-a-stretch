@@ -9,6 +9,12 @@ describe('routes', () => {
     { name: 'edit-routine', routine: 'A/B' },
     { name: 'exercises' },
     { name: 'data' },
+    { name: 'training' },
+    { name: 'workout' },
+    { name: 'workout-detail', id: 'abc123' },
+    { name: 'edit-template' },
+    { name: 'edit-template', id: 'x/y' },
+    { name: 'lifts' },
   ]
 
   it.each(routes)('round-trips %o', (route) => {

@@ -1,0 +1,377 @@
+<script lang="ts">
+  import { t } from '../../lib/i18n/i18n.svelte'
+  import { library } from '../../lib/stores/library.svelte'
+  import { unlockSound } from '../../lib/training/alerts'
+  import {
+    FIELDS,
+    REST_OPTIONS,
+    RPE_VALUES,
+    SET_KINDS,
+    type Lift,
+    type SetField,
+    type SetKind,
+    type WorkoutExercise,
+    type WorkoutSet,
+  } from '../../lib/training/types'
+  import {
+    completeSet,
+    fieldText,
+    formatNumber,
+    formatSeconds,
+    formatSet,
+    nextSet,
+    parseField,
+    setDefaults,
+  } from '../../lib/training/workout'
+  import Icon from '../Icon.svelte'
+
+  interface Props {
+    exercise: WorkoutExercise
+    lift: Lift | undefined
+    /** Sets of the last time, matched by position. */
+    previous: WorkoutSet[]
+    /** `live` has check-offs; `plan` edits planned values of a template. */
+    mode: 'live' | 'plan'
+    first: boolean
+    last: boolean
+    onmove: (by: -1 | 1) => void
+    onremove: () => void
+    onreplace: () => void
+    /** A set was checked off; restarts the set clock and the rest. */
+    onsetdone?: () => void
+  }
+
+  let {
+    exercise,
+    lift,
+    previous,
+    mode,
+    first,
+    last,
+    onmove,
+    onremove,
+    onreplace,
+    onsetdone,
+  }: Props = $props()
+
+  const tracking = $derived(lift?.tracking ?? 'weightReps')
+  const fields = $derived(FIELDS[tracking])
+  const live = $derived(mode === 'live')
+  const rpe = $derived(live && library.settings.showRpe)
+  let menuOpen = $state(false)
+
+  /** What an empty field takes when the set is checked off; shown as its placeholder. */
+  const defaults = $derived(setDefaults(exercise.sets, previous, fields))
+
+  /** Working sets are numbered; warm-up, drop and failure sets show a letter. */
+  const labels = $derived.by(() => {
+    let n = 0
+    return exercise.sets.map((s) =>
+      s.kind === 'normal' ? String(++n) : t(`set.short.${s.kind as Exclude<SetKind, 'normal'>}`),
+    )
+  })
+
+  const KIND_COLOR: Record<SetKind, string> = {
+    normal: 'text-fg',
+    warmup: 'text-warning',
+    drop: 'text-phase-prep',
+    failure: 'text-danger',
+  }
+
+  // Grid columns: set, previous, one per field, RPE, then the check-off.
+  const columns = $derived(
+    [
+      '2rem minmax(0,1fr)',
+      ...fields.map(() => 'minmax(3.25rem,4.5rem)'),
+      rpe && '2.5rem',
+      live && '2.5rem',
+    ]
+      .filter(Boolean)
+      .join(' '),
+  )
+
+  function setRest(value: string) {
+    if (value === '') delete exercise.rest
+    else exercise.rest = Number(value)
+  }
+
+  function setRpe(set: WorkoutSet, value: string) {
+    if (value === '') delete set.rpe
+    else set.rpe = Number(value)
+  }
+
+  function setField(set: WorkoutSet, field: SetField, text: string) {
+    const value = parseField(field, text)
+    if (value === undefined) delete set[field]
+    else set[field] = value
+  }
+
+  function setKind(index: number, value: string) {
+    if (value === 'remove') exercise.sets.splice(index, 1)
+    else exercise.sets[index]!.kind = value as SetKind
+  }
+
+  function usePrevious(set: WorkoutSet, prev: WorkoutSet) {
+    for (const field of fields) {
+      if (prev[field] !== undefined) set[field] = prev[field]
+    }
+  }
+
+  function toggleDone(index: number) {
+    const set = exercise.sets[index]!
+    if (set.done) {
+      set.done = false
+      delete set.doneAt
+      return
+    }
+    unlockSound()
+    exercise.sets[index] = completeSet(set, tracking, defaults[index], Date.now())
+    onsetdone?.()
+  }
+
+  function menu(action: () => void) {
+    menuOpen = false
+    action()
+  }
+</script>
+
+<svelte:window onclick={() => (menuOpen = false)} />
+
+<article class="card">
+  <header class="flex items-center gap-2 py-2 pr-1 pl-3">
+    <div class="min-w-0 flex-1">
+      <h3 class="truncate font-semibold text-accent">{lift?.name ?? t('block.unknown')}</h3>
+      {#if lift}
+        <p class="truncate text-xs text-muted">{t(`muscle.${lift.muscle}`)}</p>
+      {/if}
+    </div>
+    <!-- Rest after each set of this exercise; a native menu keeps it compact. -->
+    <label
+      class={[
+        'relative flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium tabular-nums transition-colors hover:bg-tint/10',
+        exercise.rest === undefined ? 'bg-tint/5 text-muted' : 'bg-accent/12 text-accent',
+      ]}
+    >
+      <Icon name="stopwatch" class="size-3.5" />
+      {(exercise.rest ?? library.settings.restDefault) > 0
+        ? formatSeconds(exercise.rest ?? library.settings.restDefault)
+        : t('rest.off')}
+      <select
+        class="absolute inset-0 cursor-pointer opacity-0"
+        aria-label={t('rest.exerciseLabel', { name: lift?.name ?? '' })}
+        value={exercise.rest === undefined ? '' : String(exercise.rest)}
+        onchange={(e) => setRest(e.currentTarget.value)}
+      >
+        <option value="">
+          {t('rest.default', {
+            time:
+              library.settings.restDefault > 0
+                ? formatSeconds(library.settings.restDefault)
+                : t('rest.off'),
+          })}
+        </option>
+        <option value="0">{t('rest.off')}</option>
+        {#each REST_OPTIONS as seconds (seconds)}
+          <option value={String(seconds)}>{formatSeconds(seconds)}</option>
+        {/each}
+      </select>
+    </label>
+    <div class="relative">
+      <button
+        type="button"
+        class="icon-btn size-9 text-muted"
+        aria-label={t('block.menu', { name: lift?.name ?? '' })}
+        aria-expanded={menuOpen}
+        onclick={(e) => {
+          e.stopPropagation()
+          menuOpen = !menuOpen
+        }}
+      >
+        <Icon name="more" class="size-5 stroke-3" />
+      </button>
+      {#if menuOpen}
+        <div
+          class="absolute top-full right-0 z-20 mt-1 flex w-52 flex-col overflow-hidden rounded-xl border border-line bg-surface-2 py-1 text-sm shadow-xl"
+          role="menu"
+        >
+          {#if exercise.notes === undefined}
+            <button
+              type="button"
+              role="menuitem"
+              class="px-3 py-2 text-left hover:bg-tint/8"
+              onclick={() => menu(() => (exercise.notes = ''))}>{t('block.note')}</button
+            >
+          {/if}
+          <button
+            type="button"
+            role="menuitem"
+            class="px-3 py-2 text-left hover:bg-tint/8 disabled:opacity-40"
+            disabled={first}
+            onclick={() => menu(() => onmove(-1))}>{t('block.moveUp')}</button
+          >
+          <button
+            type="button"
+            role="menuitem"
+            class="px-3 py-2 text-left hover:bg-tint/8 disabled:opacity-40"
+            disabled={last}
+            onclick={() => menu(() => onmove(1))}>{t('block.moveDown')}</button
+          >
+          <button
+            type="button"
+            role="menuitem"
+            class="px-3 py-2 text-left hover:bg-tint/8"
+            onclick={() => menu(onreplace)}>{t('block.replace')}</button
+          >
+          <button
+            type="button"
+            role="menuitem"
+            class="px-3 py-2 text-left text-danger hover:bg-tint/8"
+            onclick={() => menu(onremove)}>{t('block.remove')}</button
+          >
+        </div>
+      {/if}
+    </div>
+  </header>
+
+  {#if exercise.notes !== undefined}
+    <div class="px-3 pb-2">
+      <textarea
+        class="w-full resize-none rounded-lg bg-tint/5 px-2.5 py-1.5 text-sm placeholder:text-muted/70 focus:outline-none"
+        rows="1"
+        placeholder={t('block.notePlaceholder')}
+        aria-label={t('block.note')}
+        bind:value={exercise.notes}
+        onblur={() => {
+          if (!exercise.notes?.trim()) delete exercise.notes
+        }}></textarea>
+    </div>
+  {/if}
+
+  <div class="px-1.5 pb-1.5 text-sm">
+    <div
+      class="grid items-center gap-1.5 px-1.5 pb-1 text-[11px] font-medium tracking-wide text-muted uppercase"
+      style:grid-template-columns={columns}
+    >
+      <span class="text-center">{t('set.header')}</span>
+      <span>{t('set.previous')}</span>
+      {#each fields as field (field)}
+        <span class="text-center">{t(`field.${field}`)}</span>
+      {/each}
+      {#if rpe}<span class="text-center">{t('set.rpe')}</span>{/if}
+      {#if live}<span class="grid place-items-center"><Icon name="check" class="size-4" /></span
+        >{/if}
+    </div>
+
+    {#each exercise.sets as set, i (set.id)}
+      {@const prev = previous[i]}
+      <div
+        class={[
+          'grid items-center gap-1.5 rounded-lg px-1.5 py-1 transition-colors',
+          set.done && 'bg-success/12',
+        ]}
+        style:grid-template-columns={columns}
+      >
+        <!-- The badge opens a native menu: set type, or delete. -->
+        <label
+          class="relative grid h-8 place-items-center rounded-md font-semibold tabular-nums hover:bg-tint/8 {KIND_COLOR[
+            set.kind
+          ]}"
+        >
+          {labels[i]}
+          <select
+            class="absolute inset-0 cursor-pointer opacity-0"
+            aria-label={t('set.kindLabel', { n: i + 1 })}
+            value={set.kind}
+            onchange={(e) => setKind(i, e.currentTarget.value)}
+          >
+            {#each SET_KINDS as kind (kind)}
+              <option value={kind}>{t(`set.kind.${kind}`)}</option>
+            {/each}
+            <option value="remove">{t('set.remove')}</option>
+          </select>
+        </label>
+
+        {#if prev}
+          {@const text = formatSet(prev, tracking)}
+          <button
+            type="button"
+            class="truncate rounded-md py-1.5 text-left text-xs text-muted tabular-nums hover:text-fg"
+            aria-label={t('set.usePrevious', { value: text })}
+            onclick={() => usePrevious(set, prev)}>{text}</button
+          >
+        {:else}
+          <span class="text-xs text-muted/60">–</span>
+        {/if}
+
+        {#each fields as field (field)}
+          <input
+            class={[
+              'h-8 w-full min-w-0 rounded-md text-center font-semibold tabular-nums placeholder:font-normal placeholder:text-muted/60 focus:bg-surface-2 focus:ring-2 focus:ring-accent focus:outline-none',
+              set.done ? 'bg-transparent' : 'bg-tint/6',
+            ]}
+            type="text"
+            inputmode={field === 'reps' ? 'numeric' : field === 'duration' ? 'text' : 'decimal'}
+            enterkeyhint="next"
+            autocomplete="off"
+            aria-label="{t(`field.${field}`)} {i + 1}"
+            placeholder={fieldText(field, defaults[i]?.[field])}
+            value={fieldText(field, set[field])}
+            onchange={(e) => setField(set, field, e.currentTarget.value)}
+            onfocus={(e) => e.currentTarget.select()}
+          />
+        {/each}
+
+        {#if rpe}
+          <label
+            class={[
+              'relative grid h-8 place-items-center rounded-md text-xs font-semibold tabular-nums',
+              set.rpe === undefined
+                ? 'font-normal text-muted/60'
+                : set.done
+                  ? 'text-fg'
+                  : 'bg-tint/6 text-fg',
+              set.rpe === undefined && !set.done && 'bg-tint/6',
+            ]}
+          >
+            {set.rpe === undefined ? '–' : formatNumber(set.rpe)}
+            <select
+              class="absolute inset-0 cursor-pointer opacity-0"
+              aria-label={t('set.rpeLabel', { n: i + 1 })}
+              value={set.rpe === undefined ? '' : String(set.rpe)}
+              onchange={(e) => setRpe(set, e.currentTarget.value)}
+            >
+              <option value="">{t('set.rpeNone')}</option>
+              {#each RPE_VALUES as value (value)}
+                <option value={String(value)}>{formatNumber(value)}</option>
+              {/each}
+            </select>
+          </label>
+        {/if}
+
+        {#if live}
+          <button
+            type="button"
+            class={[
+              'grid size-8 place-items-center justify-self-center rounded-md transition-colors',
+              set.done ? 'bg-success text-bg' : 'bg-tint/8 text-muted hover:text-fg',
+            ]}
+            aria-label={t('set.done', { n: i + 1 })}
+            aria-pressed={set.done}
+            onclick={() => toggleDone(i)}
+          >
+            <Icon name="check" class="size-4 stroke-3" />
+          </button>
+        {/if}
+      </div>
+    {/each}
+
+    <button
+      type="button"
+      class="mt-1 flex w-full items-center justify-center gap-1.5 rounded-lg bg-tint/5 py-2 text-sm font-medium text-muted transition-colors hover:bg-tint/10 hover:text-fg"
+      onclick={() => exercise.sets.push(nextSet(exercise))}
+    >
+      <Icon name="plus" class="size-4" />
+      {t('set.add')}
+    </button>
+  </div>
+</article>

@@ -45,9 +45,35 @@ describe('announcement', () => {
     ])
   })
 
-  it('says something at the end and stays silent on countdown beeps', () => {
+  it('leaves the end to the gong and stays silent on countdown beeps', () => {
     const plan = buildPlan(routine(), library, 9)
-    expect(announcement({ type: 'finished' }, plan, 'de')).toBe('Geschafft. Gut gemacht!')
+    expect(announcement({ type: 'finished' }, plan, 'de')).toBeUndefined()
     expect(announcement({ type: 'countdown', secondsLeft: 3 }, plan, 'de')).toBeUndefined()
+  })
+
+  it('announces the number of repetitions and stays quiet between them', () => {
+    const tuck: Exercise = {
+      id: 'tuck',
+      name: 'Chin Tucks',
+      duration: 5,
+      bilateral: false,
+      reps: 2,
+    }
+    const plan = buildPlan(
+      routine({ entries: [{ exerciseId: 'tuck' }] }),
+      new Map([[tuck.id, tuck]]),
+      9,
+    )
+    expect(
+      plan.phases.map((p, index) => [
+        p.kind,
+        announcement({ type: 'phaseStart', index }, plan, 'de'),
+      ]),
+    ).toEqual([
+      ['prep', 'Als Nächstes: Chin Tucks, 2 Wiederholungen'],
+      ['work', undefined],
+      ['relax', undefined],
+      ['work', undefined],
+    ])
   })
 })

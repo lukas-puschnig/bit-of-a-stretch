@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlan, exerciseTotalDuration } from './plan'
+import { buildPlan, exerciseTotalDuration, migrateRestAfter } from './plan'
 import type { Exercise, Routine } from './types'
 
 const pancake: Exercise = { id: 'pancake', name: 'Pancake', duration: 60, bilateral: false }
@@ -46,16 +46,72 @@ describe('buildPlan', () => {
     const plan = buildPlan(
       routine({
         entries: [
-          { exerciseId: 'lunge', duration: 20, switchTime: 3, restAfter: 0 },
-          { exerciseId: 'pancake' },
+          { exerciseId: 'lunge', duration: 20, switchTime: 3 },
+          { exerciseId: 'pancake', restBefore: 0 },
         ],
       }),
       library,
       5,
     )
-    expect(plan.entries[0]).toMatchObject({ duration: 20, switchTime: 3, restAfter: 0 })
+    expect(plan.entries[0]).toMatchObject({ duration: 20, switchTime: 3 })
+    expect(plan.entries[1]).toMatchObject({ restBefore: 0 })
     expect(plan.entries[0]?.totalDuration).toBe(43)
     expect(plan.phases.some((p) => p.kind === 'rest')).toBe(false)
+  })
+
+  it('keeps the rest with the entry after it when entries are reordered', () => {
+    const entries = [{ exerciseId: 'pancake' }, { exerciseId: 'pigeon', restBefore: 30 }]
+    const swapped = buildPlan(routine({ entries: [entries[1]!, entries[0]!] }), library, 5)
+    // Pigeon is first now, so its rest is replaced by the prep; pancake gets the default.
+    expect(swapped.phases.filter((p) => p.kind === 'rest').map((p) => p.duration)).toEqual([15])
+    const back = buildPlan(routine({ entries }), library, 5)
+    expect(back.phases.find((p) => p.kind === 'rest')).toMatchObject({
+      duration: 30,
+      entryIndex: 1,
+    })
+  })
+
+  it('splits repetitions into holds with short releases', () => {
+    const tuck: Exercise = { id: 'tuck', name: 'Tuck', duration: 5, bilateral: false, reps: 3 }
+    const plan = buildPlan(
+      routine({ prepTime: 0, entries: [{ exerciseId: 'tuck' }] }),
+      new Map([[tuck.id, tuck]]),
+      5,
+    )
+    expect(plan.phases.map((p) => [p.kind, p.duration, p.rep])).toEqual([
+      ['work', 5, 1],
+      ['relax', 3, 2],
+      ['work', 5, 2],
+      ['relax', 3, 3],
+      ['work', 5, 3],
+    ])
+    expect(plan.entries[0]?.totalDuration).toBe(21)
+  })
+
+  it('repeats on both sides and lets the entry override the count', () => {
+    const press: Exercise = {
+      id: 'press',
+      name: 'Press',
+      duration: 5,
+      bilateral: true,
+      reps: 3,
+      repRest: 2,
+    }
+    const plan = buildPlan(
+      routine({ prepTime: 0, entries: [{ exerciseId: 'press', reps: 2 }] }),
+      new Map([[press.id, press]]),
+      4,
+    )
+    expect(plan.phases.map((p) => [p.kind, p.side, p.rep])).toEqual([
+      ['work', 'left', 1],
+      ['relax', 'left', 2],
+      ['work', 'left', 2],
+      ['switch', 'right', undefined],
+      ['work', 'right', 1],
+      ['relax', 'right', 2],
+      ['work', 'right', 2],
+    ])
+    expect(plan.totalDuration).toBe(2 * (2 * 5 + 2) + 4)
   })
 
   it('prefers the exercise switch time over the global default', () => {
@@ -91,5 +147,26 @@ describe('exerciseTotalDuration', () => {
     expect(exerciseTotalDuration(pigeon, 5)).toBe(95)
     expect(exerciseTotalDuration(lunge, 5)).toBe(68)
     expect(exerciseTotalDuration(pancake, 5)).toBe(60)
+  })
+
+  it('counts repetitions with the releases between them', () => {
+    expect(exerciseTotalDuration({ ...pancake, duration: 5, reps: 5 }, 5)).toBe(37)
+  })
+})
+
+describe('migrateRestAfter', () => {
+  it('moves each rest to the entry that follows it', () => {
+    const legacy = routine({
+      entries: [
+        { exerciseId: 'pancake', restAfter: 20 },
+        { exerciseId: 'pigeon', restAfter: 5 },
+        { exerciseId: 'lunge' },
+      ] as Routine['entries'],
+    })
+    expect(migrateRestAfter(legacy).entries).toEqual([
+      { exerciseId: 'pancake' },
+      { exerciseId: 'pigeon', restBefore: 20 },
+      { exerciseId: 'lunge', restBefore: 5 },
+    ])
   })
 })

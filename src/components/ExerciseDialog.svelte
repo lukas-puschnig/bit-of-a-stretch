@@ -25,6 +25,17 @@
   let duration = $state<number | undefined>(TIMING.duration.initial)
   let bilateral = $state(false)
   let switchTime = $state<number | undefined>()
+  let reps = $state<number | undefined>(1)
+  let repRest = $state<number | undefined>()
+  const repeated = $derived((reps ?? 1) > 1)
+
+  /** Switching to repetitions starts from a short hold instead of a long stretch. */
+  function setReps(next: number | undefined) {
+    if (!repeated && (next ?? 1) > 1 && (duration ?? 0) > TIMING.hold.initial * 2) {
+      duration = TIMING.hold.initial
+    }
+    reps = next
+  }
 
   $effect(() => {
     if (exercise === undefined) {
@@ -38,6 +49,8 @@
     duration = exercise?.duration ?? TIMING.duration.initial
     bilateral = exercise?.bilateral ?? false
     switchTime = exercise?.switchTime
+    reps = exercise?.reps ?? 1
+    repRest = exercise?.repRest
     dialog?.showModal()
   })
 
@@ -52,6 +65,8 @@
       duration: duration ?? TIMING.duration.initial,
       bilateral,
       ...(bilateral && switchTime !== undefined && { switchTime }),
+      ...(repeated && { reps }),
+      ...(repeated && repRest !== undefined && { repRest }),
     }
     await library.saveExercise(saved)
     onsave?.(saved)
@@ -110,10 +125,32 @@
     </label>
 
     <div class="grid grid-cols-2 gap-3">
+      <div>
+        <Stepper
+          label={t('exercise.reps')}
+          unit="×"
+          step={TIMING.reps.step}
+          min={1}
+          bind:value={() => reps, setReps}
+        />
+        <p class="mt-1 text-[11px] text-muted">{t('exercise.repsHint')}</p>
+      </div>
+      {#if repeated}
+        <Stepper
+          label={t('exercise.repRest')}
+          step={TIMING.relax.step}
+          fallback={TIMING.relax.initial}
+          bind:value={repRest}
+        />
+      {/if}
       <Stepper
-        label={bilateral ? t('exercise.durationPerSide') : t('exercise.duration')}
-        step={TIMING.duration.step}
-        min={TIMING.duration.step}
+        label={repeated
+          ? t('exercise.hold')
+          : bilateral
+            ? t('exercise.durationPerSide')
+            : t('exercise.duration')}
+        step={repeated ? TIMING.hold.step : TIMING.duration.step}
+        min={repeated ? 1 : TIMING.duration.step}
         bind:value={duration}
       />
       {#if bilateral}

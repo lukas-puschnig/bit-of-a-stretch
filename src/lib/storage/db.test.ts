@@ -45,6 +45,27 @@ describe('Storage', () => {
     expect((await storage.load()).routines.map((r) => r.name)).toEqual(['New'])
   })
 
+  it('stores training data and the running workout', async () => {
+    await open()
+    const workout = (id: string, startedAt: number) => ({
+      id,
+      name: id,
+      startedAt,
+      exercises: [],
+    })
+    await storage.put('workouts', workout('old', 1))
+    await storage.put('workouts', workout('new', 2))
+    await storage.putActiveWorkout(workout('running', 3))
+    let data = await storage.loadTraining()
+    expect(data.workouts.map((w) => w.id)).toEqual(['new', 'old'])
+    expect(data.active?.id).toBe('running')
+    await storage.putActiveWorkout(undefined)
+    await storage.delete('workouts', 'old')
+    data = await storage.loadTraining()
+    expect(data.active).toBeUndefined()
+    expect(data.workouts.map((w) => w.id)).toEqual(['new'])
+  })
+
   it('deletes routines and exercises', async () => {
     await open()
     await storage.replaceAll([exercise], [routine('R')], DEFAULT_SETTINGS)

@@ -31,15 +31,49 @@
     {
       "id": "chin-tuck",
       "category": "neck",
-      "duration": 30,
+      "duration": 5,
+      "reps": 5,
+      "repRest": 3,
       "bilateral": false,
       "name": {
         "de": "Chin Tucks",
         "en": "Chin tucks"
       },
       "notes": {
-        "de": "Kinn waagerecht nach hinten schieben (Doppelkinn), kurz halten, lösen. Hinterkopf wird lang.",
-        "en": "Glide the chin straight back (double chin), hold briefly, release. Lengthen the back of the neck."
+        "de": "Kinn waagerecht nach hinten schieben (Doppelkinn), 5 Sekunden halten, lösen. Hinterkopf wird lang.",
+        "en": "Glide the chin straight back (double chin), hold for 5 seconds, release. Lengthen the back of the neck."
+      }
+    },
+    {
+      "id": "scapular-squeeze",
+      "category": "shoulders",
+      "duration": 5,
+      "reps": 8,
+      "repRest": 3,
+      "bilateral": false,
+      "name": {
+        "de": "Schulterblätter zusammenziehen",
+        "en": "Shoulder blade squeeze"
+      },
+      "notes": {
+        "de": "Aufrecht sitzen oder stehen, Schulterblätter nach hinten unten zusammenziehen, 5 Sekunden halten, lösen. Schultern nicht hochziehen.",
+        "en": "Sit or stand tall, squeeze the shoulder blades back and down, hold for 5 seconds, release. Keep the shoulders away from the ears."
+      }
+    },
+    {
+      "id": "neck-isometric",
+      "category": "neck",
+      "duration": 5,
+      "reps": 3,
+      "repRest": 3,
+      "bilateral": true,
+      "name": {
+        "de": "Isometrischer Nackendruck",
+        "en": "Isometric neck press"
+      },
+      "notes": {
+        "de": "Hand an die Schläfe legen und den Kopf sanft dagegen drücken, ohne dass er sich bewegt. 5 Sekunden halten, lösen.",
+        "en": "Place a hand on your temple and gently press the head into it without letting it move. Hold for 5 seconds, release."
       }
     },
     {

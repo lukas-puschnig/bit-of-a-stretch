@@ -1,5 +1,7 @@
 import type { MessageKey } from '../i18n/messages'
 import { LOCALES, type MessageParams } from '../i18n/translate'
+import { REST_ALERTS } from '../training/types'
+import { migrateRestAfter } from './plan'
 import {
   CATEGORIES,
   DEFAULT_SETTINGS,
@@ -82,14 +84,25 @@ export function parseExercise(value: unknown, path = 'exercise'): Exercise {
     duration: requireSeconds(value, 'duration', path),
     bilateral: value.bilateral,
     switchTime: optionalSeconds(value, 'switchTime', path),
+    reps: optionalReps(value, 'reps', path),
+    repRest: optionalSeconds(value, 'repRest', path),
   })
 }
 
-function parseEntry(value: unknown, path: string): RoutineEntry {
+/** Counts share the seconds check; 1 means "no repetitions" and is not stored. */
+function optionalReps(obj: Json, key: string, path: string): number | undefined {
+  const reps = optionalSeconds(obj, key, path)
+  return reps !== undefined && reps > 1 ? reps : undefined
+}
+
+function parseEntry(value: unknown, path: string): RoutineEntry & { restAfter?: number } {
   if (!isObject(value)) fail(path, 'Object')
   return compact({
     exerciseId: requireString(value, 'exerciseId', path),
     duration: optionalSeconds(value, 'duration', path),
+    reps: optionalSeconds(value, 'reps', path),
+    restBefore: optionalSeconds(value, 'restBefore', path),
+    // Legacy field, converted to `restBefore` by `migrateRestAfter`.
     restAfter: optionalSeconds(value, 'restAfter', path),
     switchTime: optionalSeconds(value, 'switchTime', path),
   })
@@ -97,15 +110,17 @@ function parseEntry(value: unknown, path: string): RoutineEntry {
 
 export function parseRoutine(value: unknown, path = 'routine'): Routine {
   if (!isObject(value)) fail(path, 'Object')
-  return compact({
-    name: requireString(value, 'name', path),
-    description: optionalString(value, 'description', path),
-    prepTime: requireSeconds(value, 'prepTime', path),
-    restTime: requireSeconds(value, 'restTime', path),
-    entries: requireArray(value, 'entries', path).map((e, i) =>
-      parseEntry(e, `${path}.entries[${i}]`),
-    ),
-  })
+  return migrateRestAfter(
+    compact({
+      name: requireString(value, 'name', path),
+      description: optionalString(value, 'description', path),
+      prepTime: requireSeconds(value, 'prepTime', path),
+      restTime: requireSeconds(value, 'restTime', path),
+      entries: requireArray(value, 'entries', path).map((e, i) =>
+        parseEntry(e, `${path}.entries[${i}]`),
+      ),
+    }),
+  )
 }
 
 export function parseSettings(value: unknown): Settings {
@@ -121,6 +136,9 @@ export function parseSettings(value: unknown): Settings {
       optionalSeconds(value, 'defaultSwitchTime', 'settings') ?? DEFAULT_SETTINGS.defaultSwitchTime,
     theme: THEME_PREFERENCES.find((t) => t === value.theme) ?? DEFAULT_SETTINGS.theme,
     language: LOCALES.find((l) => l === value.language) ?? DEFAULT_SETTINGS.language,
+    restDefault: optionalSeconds(value, 'restDefault', 'settings') ?? DEFAULT_SETTINGS.restDefault,
+    restAlert: REST_ALERTS.find((a) => a === value.restAlert) ?? DEFAULT_SETTINGS.restAlert,
+    showRpe: typeof value.showRpe === 'boolean' ? value.showRpe : DEFAULT_SETTINGS.showRpe,
   }
 }
 

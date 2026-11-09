@@ -29,6 +29,9 @@ export class Beeper {
       case 'work':
         this.play({ frequency: 990, duration: 0.4, volume: 0.35 })
         break
+      case 'relax':
+        this.play({ frequency: 620, duration: 0.18 })
+        break
       case 'switch':
         this.play({ frequency: 780, duration: 0.12 }, { frequency: 780, duration: 0.12, at: 0.18 })
         break
@@ -37,6 +40,14 @@ export class Beeper {
         this.play({ frequency: 520, duration: 0.35 })
         break
     }
+  }
+
+  /** Two rising notes: the end of a rest. */
+  chime() {
+    this.play(
+      { frequency: 880, duration: 0.18, volume: 0.3 },
+      { frequency: 1320, duration: 0.35, volume: 0.3, at: 0.2 },
+    )
   }
 
   /** A soft gong: inharmonic partials that ring out, higher ones fading faster. */

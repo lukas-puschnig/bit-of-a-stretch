@@ -12,6 +12,7 @@
   import { ValidationError } from '../lib/model/validation'
   import { isStoragePersisted, requestPersistentStorage } from '../lib/storage/db'
   import { library, type ImportMode } from '../lib/stores/library.svelte'
+  import { training } from '../lib/stores/training.svelte'
 
   let persisted = $state<boolean>()
   let pending = $state<Backup>()
@@ -33,7 +34,7 @@
   }
 
   function exportFile() {
-    const backup = library.exportBackup()
+    const backup = library.exportBackup(training.exportData())
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -63,6 +64,7 @@
   async function applyImport(mode: ImportMode) {
     if (!pending) return
     await library.importBackup(pending, mode)
+    if (pending.training) await training.importData(pending.training, mode)
     message = { text: t('data.imported', counts(pending)) }
     pending = undefined
   }

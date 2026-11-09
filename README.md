@@ -1,6 +1,6 @@
 # Bit of a Stretch
 
-Timer für Mobility- und Dehnroutinen als installierbare Web-App (PWA). Läuft komplett im Browser,
+Dehnroutinen mit Timer und Workout-Tracking als installierbare Web-App (PWA). Läuft komplett im Browser,
 ohne Backend, und wird über GitHub Pages ausgeliefert.
 
 ## Entwicklung
@@ -23,6 +23,28 @@ Für einen Build unter einem Unterpfad (wie auf GitHub Pages) `BASE_PATH=/bit-of
 auf GitHub Pages. Einmalig in den Repo-Einstellungen unter *Settings → Pages → Source*
 „GitHub Actions“ auswählen.
 
+### Android-App
+
+Derselbe Build läuft mit [Capacitor](https://capacitorjs.com) als Android-App (`android/`). Dort
+kommen Pausenende und laufendes Workout als Systembenachrichtigungen, auch bei gesperrtem Bildschirm.
+CI baut bei jedem Push auf `main` eine APK und legt sie im Release
+[`android`](https://github.com/lukas-puschnig/bit-of-a-stretch/releases/tag/android) ab:
+[bit-of-a-stretch.apk](https://github.com/lukas-puschnig/bit-of-a-stretch/releases/download/android/bit-of-a-stretch.apk).
+
+Updates installieren sich nur über eine APK mit demselben Schlüssel. Dafür einmalig einen
+Schlüssel erzeugen und als Repo-Secrets hinterlegen (*Settings → Secrets and variables → Actions*):
+
+```sh
+keytool -genkeypair -keystore release.keystore -alias stretch -keyalg RSA -keysize 2048 -validity 36500
+base64 -w0 release.keystore   # → ANDROID_KEYSTORE_BASE64
+```
+
+Dazu `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`stretch`) und `ANDROID_KEY_PASSWORD`.
+Ohne Secrets signiert CI mit einem zwischengespeicherten Debug-Schlüssel.
+
+Lokal (mit Android Studio bzw. SDK und JDK 21): `npm run build:android`, dann `android/` in
+Android Studio öffnen oder `cd android && ./gradlew assembleRelease`.
+
 ## Aufbau
 
 ```
@@ -42,6 +64,16 @@ src/
 Eine Routine verweist nur auf Übungen der Bibliothek; jeder Eintrag darf Dauer, Pause danach und
 Seitenwechsel überschreiben. Beim Abspielen wird sie in eine flache Liste von Phasen aufgelöst
 (Vorbereitung, Übung bzw. Links/Wechsel/Rechts, Pause). Der Timer arbeitet nur diese Liste ab.
+
+### Training
+
+Der zweite Bereich protokolliert Workouts: Übungen mit Sätzen (Gewicht × Wiederholungen,
+Wiederholungen, Zeit oder Distanz & Zeit, optional RPE), Vorlagen und Verlauf. Jedes leere Feld
+zeigt blass seinen Vorgabewert und übernimmt ihn beim Abhaken: denselben Satz vom letzten Mal, sonst
+den Plan der Vorlage, sonst den Satz darüber. Nach jedem Satz läuft die Pause der Übung (Standard
+in den Einstellungen, pro Übung änderbar); das Signal am Ende ist standardmäßig lautlos. Das laufende Workout wird
+fortlaufend gespeichert und übersteht Neuladen. Logik in `src/lib/training/`, Katalog in
+`src/data/lifts.json` (nicht gespeichert, nur eigene Übungen liegen in IndexedDB).
 
 ### Bilder
 

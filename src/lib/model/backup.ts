@@ -1,14 +1,18 @@
+import { parseTrainingData, type TrainingData } from '../training/validation'
 import type { Exercise, Routine, Settings } from './types'
 import { parseLibrary, parseSettings, ValidationError, type Library } from './validation'
 
 export const BACKUP_FORMAT = 'bit-of-a-stretch'
-export const BACKUP_VERSION = 1
+/** 2 added workout tracking (`training`). */
+export const BACKUP_VERSION = 2
 
 export interface Backup extends Library {
   format: typeof BACKUP_FORMAT
   version: number
   exportedAt: string
   settings: Settings
+  /** Missing in backups made before workout tracking existed. */
+  training?: TrainingData
 }
 
 export function createBackup(
@@ -16,6 +20,7 @@ export function createBackup(
   routines: Routine[],
   settings: Settings,
   now = new Date(),
+  training?: TrainingData,
 ): Backup {
   return {
     format: BACKUP_FORMAT,
@@ -24,6 +29,7 @@ export function createBackup(
     settings,
     exercises,
     routines,
+    ...(training && { training }),
   }
 }
 
@@ -41,12 +47,14 @@ export function parseBackup(text: string): Backup {
   if (typeof version !== 'number' || version > BACKUP_VERSION) {
     throw new ValidationError('validation.newerVersion')
   }
+  const training = parseTrainingData(raw)
   return {
     format: BACKUP_FORMAT,
     version,
     exportedAt: typeof exportedAt === 'string' ? exportedAt : '',
     settings: parseSettings(settings),
     ...parseLibrary(raw),
+    ...(training && { training }),
   }
 }
 

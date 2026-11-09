@@ -3,9 +3,11 @@
   import { t } from '../lib/i18n/i18n.svelte'
   import { href, router, type Route } from '../lib/router.svelte'
   import { library } from '../lib/stores/library.svelte'
+  import { training } from '../lib/stores/training.svelte'
   import { ui } from '../lib/stores/ui.svelte'
   import Icon, { type IconName } from './Icon.svelte'
   import LanguageSwitch from './LanguageSwitch.svelte'
+  import Logo from './Logo.svelte'
 
   let dialog: HTMLDialogElement | undefined = $state()
 
@@ -18,8 +20,10 @@
   const playing = $derived(router.route.name === 'play' ? router.route.routine : undefined)
 
   const links: { route: Route; label: MessageKey; icon: IconName }[] = [
-    { route: { name: 'home' }, label: 'nav.routines', icon: 'list' },
-    { route: { name: 'exercises' }, label: 'nav.exercises', icon: 'dumbbell' },
+    { route: { name: 'home' }, label: 'tabs.stretching', icon: 'stretch' },
+    { route: { name: 'training' }, label: 'tabs.training', icon: 'dumbbell' },
+    { route: { name: 'exercises' }, label: 'nav.exercises', icon: 'list' },
+    { route: { name: 'lifts' }, label: 'lifts.title', icon: 'list' },
     { route: { name: 'data' }, label: 'nav.data', icon: 'database' },
   ]
 
@@ -36,11 +40,25 @@
 >
   <nav class="flex h-full flex-col gap-6 overflow-y-auto p-4" aria-label={t('nav.label')}>
     <div class="flex items-center justify-between pl-2">
-      <span class="font-semibold">Bit of a Stretch</span>
+      <span class="flex items-center gap-2.5 font-semibold">
+        <Logo class="size-7" />
+        Bit of a Stretch
+      </span>
       <button type="button" class="icon-btn" aria-label={t('nav.close')} onclick={close}>
         <Icon name="close" />
       </button>
     </div>
+
+    {#if training.active && router.route.name !== 'workout'}
+      <a
+        class="btn justify-start bg-success text-bg"
+        href={href({ name: 'workout' })}
+        onclick={close}
+      >
+        <Icon name="play" filled class="size-4" />
+        {t('nav.resumeWorkout')}
+      </a>
+    {/if}
 
     {#if playing}
       <div class="flex flex-col gap-2">

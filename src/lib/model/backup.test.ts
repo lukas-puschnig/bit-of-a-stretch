@@ -12,6 +12,43 @@ describe('backup round trip', () => {
     expect(parseBackup(JSON.stringify(backup))).toEqual(backup)
   })
 
+  it('carries workout tracking data', () => {
+    const training = {
+      lifts: [
+        {
+          id: 'l',
+          name: 'Lift',
+          muscle: 'chest' as const,
+          tracking: 'reps' as const,
+          custom: true,
+        },
+      ],
+      templates: [],
+      workouts: [
+        {
+          id: 'w',
+          name: 'W',
+          startedAt: 1,
+          endedAt: 2,
+          exercises: [
+            {
+              id: 'e',
+              liftId: 'l',
+              sets: [{ id: 's', kind: 'normal' as const, reps: 5, done: true }],
+            },
+          ],
+        },
+      ],
+    }
+    const backup = createBackup([], [], DEFAULT_SETTINGS, new Date(0), training)
+    expect(parseBackup(JSON.stringify(backup)).training).toEqual(training)
+  })
+
+  it('reads version 1 backups without training data', () => {
+    const backup = { ...createBackup([exercise], [], DEFAULT_SETTINGS), version: 1 }
+    expect(parseBackup(JSON.stringify(backup)).training).toBeUndefined()
+  })
+
   it('rejects non-JSON and foreign files', () => {
     expect(() => parseBackup('{')).toThrow(ValidationError)
     expect(() => parseBackup('{"exercises": []}')).toThrow('validation.notBackup')
