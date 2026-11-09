@@ -1,0 +1,226 @@
+[
+  {
+    "id": "starter-pull",
+    "name": "Pull",
+    "exercises": [
+      { "liftId": "jefferson-curl", "sets": [[null, 7]] },
+      {
+        "liftId": "pull-up",
+        "sets": [
+          [null, 12],
+          [null, 10],
+          [null, 6]
+        ]
+      },
+      {
+        "liftId": "reverse-fly",
+        "sets": [
+          [20, 15],
+          [30, 12],
+          [30, 12],
+          [25, 10]
+        ]
+      },
+      {
+        "liftId": "lat-pulldown",
+        "sets": [
+          [40, 12],
+          [45, 8],
+          [40, 8]
+        ]
+      },
+      {
+        "liftId": "cable-row",
+        "sets": [
+          [35, 12],
+          [35, 10],
+          [35, 10]
+        ]
+      },
+      {
+        "liftId": "face-pull",
+        "sets": [
+          [60, 12],
+          [50, 12]
+        ]
+      },
+      {
+        "liftId": "biceps-curl",
+        "sets": [
+          [5, 12],
+          [5, 12],
+          [5, 12]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "starter-push",
+    "name": "Push",
+    "exercises": [
+      {
+        "liftId": "dip",
+        "sets": [
+          [null, 15],
+          [null, 15],
+          [null, 9]
+        ]
+      },
+      {
+        "liftId": "chest-press-machine",
+        "sets": [
+          [20, 12],
+          [20, 12],
+          [20, 12]
+        ]
+      },
+      {
+        "liftId": "shoulder-press-machine",
+        "sets": [
+          [15, 15],
+          [20, 12],
+          [20, 8]
+        ]
+      },
+      {
+        "liftId": "chest-fly",
+        "sets": [
+          [25, 15],
+          [27.5, 15],
+          [30, 12]
+        ]
+      },
+      {
+        "liftId": "lateral-raise",
+        "sets": [
+          [3.75, 15],
+          [3.75, 12],
+          [3.75, 10]
+        ]
+      },
+      {
+        "liftId": "front-raise",
+        "sets": [
+          [5, 12],
+          [5, 10],
+          [5, 11]
+        ]
+      },
+      {
+        "liftId": "triceps-pushdown",
+        "sets": [
+          [80, 10],
+          [60, 12],
+          [60, 15]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "starter-core",
+    "name": "Core",
+    "exercises": [
+      {
+        "liftId": "crunch-machine",
+        "sets": [
+          [20, 20],
+          [25, 15],
+          [25, 15]
+        ]
+      },
+      {
+        "liftId": "torso-rotation",
+        "sets": [
+          [20, 15],
+          [25, 15],
+          [20, 15]
+        ]
+      },
+      {
+        "liftId": "side-bend-machine",
+        "sets": [
+          [20, 15],
+          [22.5, 15]
+        ]
+      },
+      {
+        "liftId": "jefferson-curl",
+        "sets": [
+          [null, 4],
+          [5, 3]
+        ]
+      },
+      {
+        "liftId": "reverse-fly",
+        "sets": [
+          [null, null],
+          [null, null],
+          [null, null]
+        ]
+      },
+      {
+        "liftId": "chin-tuck",
+        "sets": [
+          [null, null],
+          [null, null],
+          [null, null]
+        ]
+      },
+      {
+        "liftId": "prone-y-raise",
+        "sets": [
+          [null, null],
+          [null, null],
+          [null, null]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "starter-legs",
+    "name": "Legs",
+    "exercises": [
+      {
+        "liftId": "leg-press",
+        "sets": [
+          [120, 15],
+          [150, 15],
+          [180, 15],
+          [180, 12]
+        ]
+      },
+      {
+        "liftId": "leg-curl",
+        "sets": [
+          [25, 15],
+          [30, 15],
+          [30, 12]
+        ]
+      },
+      {
+        "liftId": "calf-raise",
+        "sets": [
+          [25, 12],
+          [25, 15],
+          [25, 10]
+        ]
+      },
+      {
+        "liftId": "hip-adduction",
+        "sets": [
+          [20, 18],
+          [25, 15],
+          [25, 18]
+        ]
+      },
+      {
+        "liftId": "hip-abduction",
+        "sets": [
+          [30, 15],
+          [30, 15],
+          [30, 15]
+        ]
+      }
+    ]
+  }
+]

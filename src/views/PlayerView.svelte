@@ -130,7 +130,7 @@
 
 <svelte:window onkeydown={onKeydown} />
 
-<div class="relative flex h-dvh overflow-hidden">
+<div class="relative flex h-dvh overflow-hidden pt-safe">
   <!-- Phase tint, readable from across the room. -->
   <div
     class="pointer-events-none absolute inset-0 transition-colors duration-500"

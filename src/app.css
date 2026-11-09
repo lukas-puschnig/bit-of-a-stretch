@@ -28,6 +28,18 @@
   --color-accent: #3b82f6;
 }
 
+/*
+ * Safe areas (notch, status bar). In the Android app Capacitor injects the
+ * values as variables, as older WebViews report env() as 0.
+ */
+:root {
+  --inset-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+}
+
+@utility pt-safe {
+  padding-top: var(--inset-top);
+}
+
 /* Dark is the default; the resolved theme is set on <html> by src/lib/theme.ts. */
 :root[data-theme='light'] {
   --color-bg: #f5f6f8;

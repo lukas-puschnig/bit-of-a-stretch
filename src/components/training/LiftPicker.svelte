@@ -47,7 +47,7 @@
 
 <dialog
   bind:this={dialog}
-  class="m-0 mx-auto h-dvh max-h-none w-full max-w-2xl bg-bg text-fg backdrop:bg-black/60 sm:my-[5vh] sm:h-[90vh] sm:rounded-2xl sm:border sm:border-line"
+  class="m-0 mx-auto h-dvh max-h-none w-full max-w-2xl bg-bg pt-safe text-fg backdrop:bg-black/60 sm:my-[5vh] sm:h-[90vh] sm:rounded-2xl sm:border sm:border-line"
   {onclose}
   aria-label={mode === 'replace' ? t('block.replace') : t('workout.addExercise')}
 >

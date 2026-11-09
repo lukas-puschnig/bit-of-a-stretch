@@ -38,7 +38,10 @@
   onclose={close}
   onclick={(e) => e.target === dialog && close()}
 >
-  <nav class="flex h-full flex-col gap-6 overflow-y-auto p-4" aria-label={t('nav.label')}>
+  <nav
+    class="flex h-full flex-col gap-6 overflow-y-auto p-4 pt-[calc(1rem+var(--inset-top))]"
+    aria-label={t('nav.label')}
+  >
     <div class="flex items-center justify-between pl-2">
       <span class="flex items-center gap-2.5 font-semibold">
         <Logo class="size-7" />

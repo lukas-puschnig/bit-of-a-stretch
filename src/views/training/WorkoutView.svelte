@@ -113,7 +113,7 @@
 </script>
 
 <div class="min-h-dvh pb-[max(2rem,env(safe-area-inset-bottom))]">
-  <header class="sticky top-0 z-30 border-b border-line/60 bg-bg/90 backdrop-blur">
+  <header class="sticky top-0 z-30 border-b border-line/60 bg-bg/90 pt-safe backdrop-blur">
     <div class="mx-auto flex h-14 max-w-3xl items-center gap-2 px-2">
       <a class="icon-btn" href="#/training" aria-label={t('workout.minimize')}>
         <Icon name="down" />

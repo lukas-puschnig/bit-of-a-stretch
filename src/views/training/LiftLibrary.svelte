@@ -41,7 +41,7 @@
 
   <LiftBrowser
     lifts={training.lifts}
-    stickyClass="top-14"
+    stickyClass="top-[calc(3.5rem+var(--inset-top))]"
     oncreate={(name) => {
       draftName = name
       editing = null

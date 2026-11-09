@@ -22,7 +22,7 @@
 </script>
 
 <div class="min-h-dvh">
-  <div class="sticky top-0 z-10 border-b border-line/60 bg-bg/85 backdrop-blur">
+  <div class="sticky top-0 z-10 border-b border-line/60 bg-bg/85 pt-safe backdrop-blur">
     <div class="mx-auto max-w-3xl">
       <AppHeader {title}>
         {#snippet start()}

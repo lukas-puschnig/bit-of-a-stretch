@@ -1,6 +1,6 @@
 import { mergeBy } from '../model/backup'
 import { openStorage, type Storage } from '../storage/db'
-import { catalogLifts } from '../training/catalog'
+import { catalogLifts, starterTemplates } from '../training/catalog'
 import type { Lift, Template, Workout } from '../training/types'
 import type { TrainingData } from '../training/validation'
 import {
@@ -47,6 +47,7 @@ class Training {
       this.templates = data.templates
       this.workouts = data.workouts
       this.active = data.active
+      await this.addStarterTemplates()
     } catch (error) {
       console.error(error)
       this.storage = undefined
@@ -64,6 +65,17 @@ class Training {
         )
       })
     })
+  }
+
+  /** Adds the starter templates once; skips names that already exist. */
+  private async addStarterTemplates() {
+    const flag = 'starter-templates-v1'
+    if (!this.storage || (await this.storage.hasFlag(flag))) return
+    const names = new Set(this.templates.map((t) => t.name.toLowerCase()))
+    for (const template of starterTemplates()) {
+      if (!names.has(template.name.toLowerCase())) await this.saveTemplate(template)
+    }
+    await this.storage.setFlag(flag)
   }
 
   template(id: string): Template | undefined {

@@ -33,7 +33,7 @@
 
   <ExerciseBrowser
     exercises={library.exercises}
-    stickyClass="top-14"
+    stickyClass="top-[calc(3.5rem+var(--inset-top))]"
     onselect={(e) => (editing = e)}
     oncreate={(name) => {
       draftName = name
