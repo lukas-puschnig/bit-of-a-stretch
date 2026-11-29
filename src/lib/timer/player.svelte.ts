@@ -56,10 +56,9 @@ export class Player {
     this.update(engine.previous(this.state, this.plan.phases))
   }
 
+  /** Jumps to an entry, starting with the prep or rest before it, if there is one. */
   jumpToEntry(entryIndex: number) {
-    const index = this.plan.phases.findIndex(
-      (p) => p.entryIndex === entryIndex && p.kind === 'work',
-    )
+    const index = this.plan.phases.findIndex((p) => p.entryIndex === entryIndex)
     if (index >= 0) this.update(engine.jumpTo(this.state, this.plan.phases, index))
   }
 

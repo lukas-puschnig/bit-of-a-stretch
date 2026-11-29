@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, type Snippet } from 'svelte'
+  import { onDestroy, tick, type Snippet } from 'svelte'
   import { flip } from 'svelte/animate'
   import ExercisePicker from '../components/ExercisePicker.svelte'
   import Icon from '../components/Icon.svelte'
@@ -9,9 +9,10 @@
   import { t, tc } from '../lib/i18n/i18n.svelte'
   import { buildPlan, resolveEntry } from '../lib/model/plan'
   import { TIMING, type Routine, type RoutineEntry } from '../lib/model/types'
-  import { router } from '../lib/router.svelte'
+  import { href, router } from '../lib/router.svelte'
   import { library } from '../lib/stores/library.svelte'
-  import { formatClock, formatDuration } from '../lib/util/format'
+  import { AutoSaver } from '../lib/util/autosave'
+  import { formatClock, formatDuration, freeName } from '../lib/util/format'
 
   interface Props {
     /** Undefined when creating a new routine. */
@@ -25,10 +26,17 @@
   let nextKey = 0
   const withKey = (entry: RoutineEntry): EditableEntry => ({ ...entry, key: nextKey++ })
 
-  // Editing works on a copy; the library only changes on save.
+  // Editing works on a copy that is saved automatically after each change.
   // svelte-ignore state_referenced_locally
   const initial = original
-  let name = $state(initial?.name ?? '')
+  // A new routine gets a free default name, so it can be saved right away.
+  let name = $state(
+    initial?.name ??
+      freeName(
+        t('editor.titleNew'),
+        library.routines.map((r) => r.name),
+      ),
+  )
   let description = $state(initial?.description ?? '')
   let prepTime = $state<number | undefined>(initial?.prepTime ?? TIMING.prep.initial)
   let restTime = $state<number | undefined>(initial?.restTime ?? TIMING.rest.initial)
@@ -45,21 +53,54 @@
     restTime: restTime ?? 0,
     entries: entries.map(({ key: _key, ...entry }) => entry),
   })
-  // Compared against the state on open to warn before unsaved changes get lost.
-  const serialize = (r: Routine) => JSON.stringify(r)
-  // svelte-ignore state_referenced_locally
-  const pristine = serialize(routine)
-  let saved = $state(false)
-  const dirty = $derived(!saved && serialize(routine) !== pristine)
+  // ── Autosave ──────────────────────────────────────────────────────────────
+  // Each change is saved shortly after it is made. A new routine is only
+  // created once something changes, so opening "new" and leaving adds nothing.
 
-  $effect(() => router.guardLeave(() => !dirty || confirm(t('editor.confirmLeave'))))
+  const serialize = (r: Routine) => JSON.stringify(r)
+  /** Name under which the routine is stored; undefined until a new one is first saved. */
+  let storedName = $state(initial?.name)
+  // svelte-ignore state_referenced_locally
+  let lastSaved = serialize(routine)
+  let deleted = false
+  const saver = new AutoSaver()
 
   $effect(() => {
-    if (!dirty) return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
+    const current = serialize(routine)
+    if (current === lastSaved || deleted) return
+    if (!routine.name) {
+      saver.cancel()
+      error = t('common.needsName')
+      return
+    }
+    if (routine.name !== storedName && library.routine(routine.name)) {
+      saver.cancel()
+      error = t('editor.errorDuplicate', { name: routine.name })
+      return
+    }
+    error = undefined
+    const snapshot = $state.snapshot(routine)
+    saver.schedule(() => persist(snapshot, current))
   })
+
+  async function persist(snapshot: Routine, serialized: string) {
+    if (deleted) return
+    const previous = storedName
+    storedName = snapshot.name
+    lastSaved = serialized
+    await library.saveRoutine(snapshot, previous)
+    // Keep the address in step with the name, without reloading the editor.
+    if (snapshot.name !== previous) {
+      history.replaceState(null, '', href({ name: 'edit-routine', routine: snapshot.name }))
+    }
+  }
+
+  onDestroy(() => saver.destroy())
+
+  // Only a change that cannot be saved (no or a taken name) would be lost.
+  $effect(() =>
+    router.guardLeave(() => serialize(routine) === lastSaved || confirm(t('common.leaveUnnamed'))),
+  )
 
   const switchDefault = $derived(library.settings.defaultSwitchTime)
   const plan = $derived(buildPlan(routine, library.exerciseById, switchDefault))
@@ -74,11 +115,30 @@
     }, new Map<number, number>()),
   )
 
-  // Plan entries skip missing exercises, so map editor rows to plan positions.
+  const playable = (e: RoutineEntry) => !e.disabled && library.exerciseById.has(e.exerciseId)
+
+  // Plan entries skip disabled and missing exercises, so map editor rows to plan positions.
   const planIndex = $derived.by(() => {
     let next = 0
-    return entries.map((e) => (library.exerciseById.has(e.exerciseId) ? next++ : undefined))
+    return entries.map((e) => (playable(e) ? next++ : undefined))
   })
+
+  /** Whether the rest before row `i` is played: only between two playable entries. */
+  const restUsed = $derived(
+    entries.map((e, i) => playable(e) && entries.slice(0, i).some(playable)),
+  )
+
+  function toggleEntry(entry: EditableEntry, enabled: boolean) {
+    if (enabled) delete entry.disabled
+    else entry.disabled = true
+  }
+
+  function duplicateEntry(index: number) {
+    // withKey gives the copy a fresh key.
+    const copy = withKey($state.snapshot(entries[index]!))
+    entries.splice(index + 1, 0, copy)
+    expanded = copy.key
+  }
 
   // ── Reordering ────────────────────────────────────────────────────────────
   // Dragging the grip moves the whole row, including the rest before it.
@@ -165,22 +225,22 @@
     grips[key]?.focus()
   }
 
-  async function save(event: SubmitEvent) {
-    event.preventDefault()
-    if (!routine.name) return (error = t('editor.errorName'))
-    const clash = library.routine(routine.name)
-    if (clash && routine.name !== original?.name) {
-      return (error = t('editor.errorDuplicate', { name: routine.name }))
-    }
-    await library.saveRoutine(routine, original?.name)
-    saved = true
-    router.go({ name: 'home' })
+  async function duplicateRoutine() {
+    if (!storedName) return
+    await saver.flush()
+    const copy = await library.duplicateRoutine(
+      storedName,
+      t('common.copyName', { name: storedName }),
+    )
+    if (copy) router.go({ name: 'edit-routine', routine: copy.name })
   }
 
   async function remove() {
-    if (!original || !confirm(t('editor.confirmDelete', { name: original.name }))) return
-    await library.deleteRoutine(original.name)
-    saved = true
+    if (!storedName || !confirm(t('editor.confirmDelete', { name: storedName }))) return
+    deleted = true
+    saver.cancel()
+    lastSaved = serialize(routine)
+    await library.deleteRoutine(storedName)
     router.go({ name: 'home' })
   }
 </script>
@@ -200,8 +260,11 @@
 
 <svelte:window onpointermove={onDragMove} onpointerup={endDrag} onpointercancel={endDrag} />
 
-<PageLayout title={original ? t('editor.titleEdit') : t('editor.titleNew')} back={{ name: 'home' }}>
-  <form class="flex flex-col gap-6" onsubmit={save}>
+<PageLayout
+  title={storedName ? t('editor.titleEdit') : t('editor.titleNew')}
+  back={{ name: 'home' }}
+>
+  <form class="flex flex-col gap-6" onsubmit={(e) => e.preventDefault()}>
     <section class="grid gap-4 card p-4">
       <div>
         <label class="label" for="routine-name">{t('editor.name')}</label>
@@ -264,7 +327,10 @@
                 {@const custom = entry.restBefore !== undefined}
                 <button
                   type="button"
-                  class="mx-auto flex items-center gap-1.5 px-2 py-1 text-xs text-muted hover:text-fg"
+                  class={[
+                    'mx-auto flex items-center gap-1.5 px-2 py-1 text-xs text-muted transition-opacity hover:text-fg',
+                    !restUsed[i] && 'opacity-40',
+                  ]}
                   onclick={() => (expanded = open ? undefined : entry.key)}
                 >
                   <span class="h-3 w-px bg-line" aria-hidden="true"></span>
@@ -282,9 +348,10 @@
 
               <article
                 class={[
-                  'card transition-shadow',
+                  'card transition-[box-shadow,opacity]',
                   dragging && 'shadow-xl ring-2 ring-accent/60',
                   open && 'border-accent/50',
+                  entry.disabled && 'opacity-55',
                 ]}
               >
                 <div class="flex items-center gap-1 py-1.5 pr-1 pl-0.5">
@@ -298,10 +365,20 @@
                   >
                     <Icon name="grip" class="size-5 stroke-3" />
                   </button>
-                  <span
-                    class="grid size-7 shrink-0 place-items-center rounded-full bg-phase-work/15 text-xs font-semibold text-phase-work tabular-nums"
-                    >{i + 1}</span
+                  <!-- Quick on/off: a disabled exercise and the rest before it are skipped. -->
+                  <label
+                    class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full border-2 border-line text-xs font-semibold text-muted tabular-nums transition-colors has-checked:border-phase-work has-checked:bg-phase-work has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent"
+                    title={t('editor.entryEnabled', { name: label })}
                   >
+                    <input
+                      type="checkbox"
+                      class="sr-only"
+                      aria-label={t('editor.entryEnabled', { name: label })}
+                      checked={!entry.disabled}
+                      onchange={(e) => toggleEntry(entry, e.currentTarget.checked)}
+                    />
+                    {#if entry.disabled}<Icon name="minus" class="size-4" />{:else}{i + 1}{/if}
+                  </label>
                   <button
                     type="button"
                     class="flex min-w-0 flex-1 items-center gap-2 rounded-lg py-1 pr-1 pl-2 text-left"
@@ -310,17 +387,23 @@
                     onclick={() => (expanded = open ? undefined : entry.key)}
                   >
                     <span class="min-w-0 flex-1">
-                      <span class={['block truncate font-semibold', !exercise && 'text-danger']}
-                        >{label}</span
+                      <span
+                        class={[
+                          'block truncate font-semibold',
+                          !exercise && 'text-danger',
+                          entry.disabled && 'line-through',
+                        ]}>{label}</span
                       >
-                      {#if resolved}
+                      {#if entry.disabled}
+                        <span class="block text-xs text-muted">{t('editor.skipped')}</span>
+                      {:else if resolved}
                         <span class="block truncate text-xs text-muted tabular-nums">
                           {#if start !== undefined}{formatClock(start)} ·{/if}
                           {timingLabel(resolved)}
                         </span>
                       {/if}
                     </span>
-                    {#if resolved}
+                    {#if resolved && !entry.disabled}
                       <span class="shrink-0 text-xs text-muted tabular-nums"
                         >{formatDuration(resolved.totalDuration)}</span
                       >
@@ -373,17 +456,27 @@
                         bind:value={entry.restBefore}
                       />
                     {/if}
-                    <button
-                      type="button"
-                      class="col-span-2 btn-danger"
-                      onclick={() => {
-                        entries.splice(i, 1)
-                        expanded = undefined
-                      }}
-                    >
-                      <Icon name="trash" class="size-4" />
-                      {t('editor.removeEntry')}
-                    </button>
+                    <div class="col-span-2 flex gap-2">
+                      <button
+                        type="button"
+                        class="btn-secondary flex-1"
+                        onclick={() => duplicateEntry(i)}
+                      >
+                        <Icon name="copy" class="size-4" />
+                        {t('editor.duplicateEntry')}
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-danger flex-1"
+                        onclick={() => {
+                          entries.splice(i, 1)
+                          expanded = undefined
+                        }}
+                      >
+                        <Icon name="trash" class="size-4" />
+                        {t('editor.removeEntry')}
+                      </button>
+                    </div>
                   </div>
                 {/if}
               </article>
@@ -425,14 +518,36 @@
     <div
       class="sticky bottom-0 -mx-4 flex flex-wrap gap-2 border-t border-line/60 bg-bg/90 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur"
     >
-      <button type="submit" class="btn-primary">{t('common.save')}</button>
-      <a class="btn-secondary" href="#/">{t('common.cancel')}</a>
-      {#if original}
-        <button type="button" class="ml-auto btn-danger" onclick={remove}>
+      <a class="btn-primary" href={href({ name: 'home' })}>
+        <Icon name="check" class="size-4" />
+        {t('common.done')}
+      </a>
+      {#if storedName}
+        <a class="btn-secondary" href={href({ name: 'play', routine: storedName })}>
+          <Icon name="play" filled class="size-4" />
+          <span class="max-sm:sr-only">{t('common.start')}</span>
+        </a>
+        <button
+          type="button"
+          class="ml-auto btn-secondary"
+          aria-label={t('common.duplicateNamed', { name: storedName })}
+          title={t('common.duplicate')}
+          onclick={duplicateRoutine}
+        >
+          <Icon name="copy" class="size-4" />
+          <span class="max-sm:sr-only">{t('common.duplicate')}</span>
+        </button>
+        <button
+          type="button"
+          class="btn-danger"
+          aria-label={t('common.remove', { name: storedName })}
+          title={t('common.delete')}
+          onclick={remove}
+        >
           <Icon name="trash" class="size-4" />
-          {t('common.delete')}
         </button>
       {/if}
+      <p class="w-full text-xs text-muted">{t('common.autosave')}</p>
     </div>
   </form>
 </PageLayout>

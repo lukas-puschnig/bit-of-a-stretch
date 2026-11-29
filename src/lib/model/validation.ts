@@ -105,6 +105,7 @@ function parseEntry(value: unknown, path: string): RoutineEntry & { restAfter?: 
     // Legacy field, converted to `restBefore` by `migrateRestAfter`.
     restAfter: optionalSeconds(value, 'restAfter', path),
     switchTime: optionalSeconds(value, 'switchTime', path),
+    disabled: value.disabled === true ? true : undefined,
   })
 }
 

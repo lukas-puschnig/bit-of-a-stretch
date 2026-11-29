@@ -4,6 +4,7 @@ import { missingCatalogExercises, missingCatalogRoutines, sampleLibrary } from '
 import { migrateRestAfter } from '../model/plan'
 import { DEFAULT_SETTINGS, type Exercise, type Routine, type Settings } from '../model/types'
 import { openStorage, requestPersistentStorage, type Storage } from '../storage/db'
+import { freeName } from '../util/format'
 import type { TrainingData } from '../training/validation'
 
 export type ImportMode = 'replace' | 'merge'
@@ -82,6 +83,18 @@ class Library {
     this.routines = index >= 0 ? this.routines.with(index, routine) : [...this.routines, routine]
     const order = this.routineOrder()
     await this.write((s) => s.putRoutine(routine, order, previousName))
+  }
+
+  /** Saves a copy of a routine right after it, named `copyName`, and returns it. */
+  async duplicateRoutine(name: string, copyName: string) {
+    const index = this.routines.findIndex((r) => r.name === name)
+    const source = this.routines[index]
+    if (!source) return undefined
+    const copy = { ...$state.snapshot(source), name: freeName(copyName, this.routineOrder()) }
+    this.routines = this.routines.toSpliced(index + 1, 0, copy)
+    const order = this.routineOrder()
+    await this.write((s) => s.putRoutine(copy, order))
+    return copy
   }
 
   async deleteRoutine(name: string) {

@@ -36,6 +36,29 @@ describe('buildPlan', () => {
     ])
   })
 
+  it('skips disabled entries together with the rest before them', () => {
+    const plan = buildPlan(
+      routine({
+        entries: [
+          { exerciseId: 'pigeon', disabled: true },
+          { exerciseId: 'pancake', restBefore: 30 },
+          { exerciseId: 'lunge', restBefore: 40, disabled: true },
+          { exerciseId: 'pancake', restBefore: 20 },
+        ],
+      }),
+      library,
+      5,
+    )
+    expect(plan.entries.map((e) => e.exercise.id)).toEqual(['pancake', 'pancake'])
+    // The first playable entry follows the prep directly.
+    expect(plan.phases.map((p) => [p.kind, p.duration, p.entryIndex])).toEqual([
+      ['prep', 10, 0],
+      ['work', 60, 0],
+      ['rest', 20, 1],
+      ['work', 60, 1],
+    ])
+  })
+
   it('computes start offsets and total duration', () => {
     const plan = buildPlan(routine(), library, 5)
     expect(plan.phases.map((p) => p.start)).toEqual([0, 10, 70, 85, 130, 135])

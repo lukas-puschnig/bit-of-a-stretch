@@ -52,6 +52,8 @@ export interface RoutineEntry {
    */
   restBefore?: number
   switchTime?: number
+  /** Skipped when playing, together with the rest before it; stays in the routine. */
+  disabled?: boolean
 }
 
 export interface Routine {

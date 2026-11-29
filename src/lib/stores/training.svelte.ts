@@ -7,8 +7,10 @@ import {
   emptyWorkout,
   finishWorkout,
   templateFromWorkout,
+  uid,
   workoutFromTemplate,
 } from '../training/workout'
+import { freeName } from '../util/format'
 import { i18n } from '../i18n/i18n.svelte'
 import type { ImportMode } from './library.svelte'
 
@@ -150,6 +152,28 @@ class Training {
       await s.put('templates', template)
       await s.putTemplateOrder(order)
     })
+  }
+
+  /** Saves a copy of a template right after it, named `copyName`, and returns it. */
+  async duplicateTemplate(id: string, copyName: string) {
+    const index = this.templates.findIndex((t) => t.id === id)
+    const source = this.templates[index]
+    if (!source) return undefined
+    const copy: Template = {
+      ...structuredClone($state.snapshot(source)),
+      id: uid(),
+      name: freeName(
+        copyName,
+        this.templates.map((t) => t.name),
+      ),
+    }
+    this.templates = this.templates.toSpliced(index + 1, 0, copy)
+    const order = this.templates.map((t) => t.id)
+    await this.write(async (s) => {
+      await s.put('templates', copy)
+      await s.putTemplateOrder(order)
+    })
+    return copy
   }
 
   async deleteTemplate(id: string) {

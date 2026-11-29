@@ -9,16 +9,23 @@ export function formatClock(totalSeconds: number): string {
     : `${minutes}:${seconds}`
 }
 
-/** Countdown digits: plain seconds below a minute, otherwise m:ss. */
+/** Countdown digits, always plain seconds: 90 → "90". */
 export function formatCountdown(seconds: number): string {
-  return seconds < 60 ? String(seconds) : formatClock(seconds)
+  return String(Math.max(0, Math.floor(seconds)))
 }
 
-/** 45 → "45 s", 90 → "1:30 min", 1200 → "20 min" */
+/** Durations of exercises, rests and switches, always in seconds: 90 → "90 s". */
 export function formatDuration(totalSeconds: number): string {
-  if (totalSeconds < 60) return `${totalSeconds} s`
-  if (totalSeconds % 60 === 0) return `${totalSeconds / 60} min`
-  return `${formatClock(totalSeconds)} min`
+  return `${Math.max(0, Math.floor(totalSeconds))} s`
+}
+
+/** `name`, or `name 2`, `name 3`, … if that is taken. */
+export function freeName(name: string, taken: Iterable<string>): string {
+  const names = new Set(taken)
+  if (!names.has(name)) return name
+  let n = 2
+  while (names.has(`${name} ${n}`)) n++
+  return `${name} ${n}`
 }
 
 export function createId(name: string): string {

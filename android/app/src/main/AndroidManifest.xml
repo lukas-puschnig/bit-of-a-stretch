@@ -41,4 +41,11 @@
     <!-- Rest timer: exact alarms so the end of a rest is signalled on time, and vibration. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
+
+    <!-- Voice announcements: since Android 11 the system TTS engine is only visible when declared. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
 </manifest>

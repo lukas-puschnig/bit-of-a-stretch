@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { onDestroy, untrack } from 'svelte'
   import { t } from '../lib/i18n/i18n.svelte'
   import { CATEGORIES, TIMING, type Category, type Exercise } from '../lib/model/types'
   import { library } from '../lib/stores/library.svelte'
+  import { AutoSaver } from '../lib/util/autosave'
   import { createId } from '../lib/util/format'
   import Icon from './Icon.svelte'
   import Stepper from './Stepper.svelte'
@@ -51,12 +53,35 @@
     switchTime = exercise?.switchTime
     reps = exercise?.reps ?? 1
     repRest = exercise?.repRest
+    lastSaved = untrack(() => JSON.stringify(build()))
     dialog?.showModal()
   })
 
-  async function save(event: SubmitEvent) {
-    event.preventDefault()
-    const saved: Exercise = {
+  // Changes to an existing exercise are saved automatically; a new one is
+  // created with the button, as it may also be added to a routine right away.
+  const saver = new AutoSaver()
+  let lastSaved = ''
+
+  $effect(() => {
+    if (!exercise) return
+    const value = build()
+    const json = JSON.stringify(value)
+    if (json === lastSaved || !value.name) return
+    saver.schedule(async () => {
+      lastSaved = json
+      await library.saveExercise(value)
+    })
+  })
+
+  onDestroy(() => saver.destroy())
+
+  function close() {
+    void saver.flush()
+    onclose()
+  }
+
+  function build(): Exercise {
+    return {
       id: exercise?.id ?? createId(name),
       name: name.trim(),
       ...(category && { category }),
@@ -68,6 +93,12 @@
       ...(repeated && { reps }),
       ...(repeated && repRest !== undefined && { repRest }),
     }
+  }
+
+  async function save(event: SubmitEvent) {
+    event.preventDefault()
+    if (exercise) return close()
+    const saved = build()
     await library.saveExercise(saved)
     onsave?.(saved)
     onclose()
@@ -77,14 +108,14 @@
 <dialog
   bind:this={dialog}
   class="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface text-fg shadow-2xl backdrop:bg-black/60"
-  {onclose}
+  onclose={close}
 >
   <form class="flex flex-col gap-4 p-5" onsubmit={save}>
     <div class="flex items-center justify-between">
       <h2 class="text-lg font-semibold">
         {exercise ? t('exercise.titleEdit') : t('exercise.titleNew')}
       </h2>
-      <button type="button" class="-mr-2 icon-btn" aria-label={t('common.close')} onclick={onclose}>
+      <button type="button" class="-mr-2 icon-btn" aria-label={t('common.close')} onclick={close}>
         <Icon name="close" />
       </button>
     </div>
@@ -163,9 +194,14 @@
       {/if}
     </div>
 
-    <div class="mt-2 flex justify-end gap-2">
-      <button type="button" class="btn-secondary" onclick={onclose}>{t('common.cancel')}</button>
-      <button type="submit" class="btn-primary">{t('common.save')}</button>
+    <div class="mt-2 flex items-center justify-end gap-2">
+      {#if exercise}
+        <p class="mr-auto text-xs text-muted">{t('common.autosave')}</p>
+        <button type="submit" class="btn-primary">{t('common.done')}</button>
+      {:else}
+        <button type="button" class="btn-secondary" onclick={close}>{t('common.cancel')}</button>
+        <button type="submit" class="btn-primary">{t('common.create')}</button>
+      {/if}
     </div>
   </form>
 </dialog>

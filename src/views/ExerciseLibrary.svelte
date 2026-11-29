@@ -6,9 +6,21 @@
   import { t } from '../lib/i18n/i18n.svelte'
   import type { Exercise } from '../lib/model/types'
   import { library } from '../lib/stores/library.svelte'
+  import { createId, freeName } from '../lib/util/format'
 
   let editing = $state<Exercise | null | undefined>()
   let draftName = $state<string>()
+
+  /** Saves a copy and opens it, so it can be adjusted right away. */
+  async function duplicate(exercise: Exercise) {
+    const name = freeName(
+      t('common.copyName', { name: exercise.name }),
+      library.exercises.map((e) => e.name),
+    )
+    const copy: Exercise = { ...$state.snapshot(exercise), id: createId(name), name }
+    await library.saveExercise(copy)
+    editing = copy
+  }
 
   async function remove(exercise: Exercise) {
     const used = library.routinesUsing(exercise.id).map((r) => `„${r.name}“`)
@@ -46,6 +58,13 @@
         class="icon-btn size-9"
         aria-label={t('common.edit', { name: exercise.name })}
         onclick={() => (editing = exercise)}><Icon name="edit" class="size-5" /></button
+      >
+      <button
+        type="button"
+        class="icon-btn size-9"
+        aria-label={t('common.duplicateNamed', { name: exercise.name })}
+        title={t('common.duplicate')}
+        onclick={() => duplicate(exercise)}><Icon name="copy" class="size-5" /></button
       >
       <button
         type="button"

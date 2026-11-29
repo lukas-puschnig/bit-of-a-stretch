@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createId, formatClock, formatCountdown, formatDuration } from './format'
+import { createId, freeName, formatClock, formatCountdown, formatDuration } from './format'
 
 describe('format', () => {
   it('formats clock times', () => {
@@ -10,13 +10,19 @@ describe('format', () => {
 
   it('formats countdowns', () => {
     expect(formatCountdown(9)).toBe('9')
-    expect(formatCountdown(90)).toBe('1:30')
+    expect(formatCountdown(60)).toBe('60')
+    expect(formatCountdown(90)).toBe('90')
   })
 
   it('formats durations', () => {
     expect(formatDuration(45)).toBe('45 s')
-    expect(formatDuration(120)).toBe('2 min')
-    expect(formatDuration(90)).toBe('1:30 min')
+    expect(formatDuration(60)).toBe('60 s')
+    expect(formatDuration(90)).toBe('90 s')
+  })
+
+  it('finds a free name', () => {
+    expect(freeName('A', ['B'])).toBe('A')
+    expect(freeName('A', ['A', 'A 2'])).toBe('A 3')
   })
 
   it('creates readable ids', () => {

@@ -57,7 +57,8 @@ export function exerciseTotalDuration(exercise: Exercise, defaultSwitchTime: num
  * Flattens a routine into the sequence of phases the timer plays:
  * prep, then per entry its rest (not for the first) and work (or left, switch, right),
  * with work split into repetitions and short releases where the exercise has them.
- * Phases with zero duration are left out.
+ * Phases with zero duration are left out. Disabled entries are skipped together
+ * with the rest before them.
  */
 export function buildPlan(
   routine: Routine,
@@ -68,6 +69,7 @@ export function buildPlan(
   const missingExerciseIds: string[] = []
 
   for (const entry of routine.entries) {
+    if (entry.disabled) continue
     const exercise = exercises.get(entry.exerciseId)
     if (!exercise) {
       missingExerciseIds.push(entry.exerciseId)
