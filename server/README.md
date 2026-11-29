@@ -20,8 +20,8 @@ Kleiner PHP-Server, über den die App ihre Daten zwischen deinen Geräten abglei
    - `setup_key`: ein langer Zufallswert, z. B. aus einem Passwortmanager
    - `origins`: passt bereits für die Web-App auf GitHub Pages und die Android-App
 4. **Hochladen** (FTP) in den Ordner: `api.php`, `lib.php`, `setup.php`, `config.php`, `.htaccess`. Den Ordner `tests/` nicht.
-5. **Einrichten:** `https://deine-domain.de/sync/setup.php?key=DEIN_SETUP_KEY` öffnen. Die Seite legt die Tabellen an, prüft die Datenbank mit einem Selbsttest und fragt nach Name und Passwort für deinen Benutzer.
-6. **In der App:** *Daten & Einstellungen* → *Sync* → Adresse `https://deine-domain.de/sync/api.php`, Name, Passwort → *Anmelden*.
+5. **Einrichten:** `https://deine-domain.de/sync/setup.php?key=DEIN_SETUP_KEY` öffnen. Die Seite legt die Tabellen an, prüft die Datenbank mit einem Selbsttest und fragt nach Name und Passwort für deinen **App-Benutzer**. Das ist ein neuer, frei gewählter Login nur für den Sync, nicht der Datenbank-Benutzer aus dem KAS (der steht nur in `config.php`). Am besten ein eigenes Passwort, mindestens 10 Zeichen.
+6. **In der App:** *Daten & Einstellungen* → *Sync* → Adresse `https://deine-domain.de/sync/api.php`, dazu Name und Passwort des App-Benutzers aus Schritt 5 → *Anmelden*.
    - Auf dem ersten Gerät (dem mit deinen Daten) wird alles hochgeladen.
    - Auf jedem weiteren Gerät *Daten vom Server übernehmen* wählen.
 
