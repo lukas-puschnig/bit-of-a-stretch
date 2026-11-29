@@ -50,6 +50,15 @@ class Library {
     this.ready = true
   }
 
+  /** Re-reads everything from the database, e.g. after a sync wrote to it. */
+  async reload() {
+    if (!this.storage) return
+    const stored = await this.storage.load()
+    this.exercises = stored.exercises
+    this.routines = stored.routines.map(migrateRestAfter)
+    this.settings = { ...DEFAULT_SETTINGS, ...stored.settings }
+  }
+
   routine(name: string): Routine | undefined {
     return this.routines.find((r) => r.name === name)
   }

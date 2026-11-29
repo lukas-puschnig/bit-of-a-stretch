@@ -35,7 +35,8 @@
 {:else if route.name === 'play'}
   {@const routine = library.routine(route.routine)}
   {#if routine}
-    {#key routine}
+    <!-- Keyed by name: a sync that reloads the routines must not restart a running timer. -->
+    {#key route.routine}
       <PlayerView {routine} />
     {/key}
   {:else}

@@ -1,7 +1,15 @@
 # Bit of a Stretch
 
-Dehnroutinen mit Timer und Workout-Tracking als installierbare Web-App (PWA). Läuft komplett im Browser,
-ohne Backend, und wird über GitHub Pages ausgeliefert.
+Habits und Aufgaben, Dehnroutinen mit Timer und Workout-Tracking als installierbare Web-App (PWA)
+und Android-App. Läuft komplett im Browser und wird über GitHub Pages ausgeliefert. Ein optionaler,
+selbst gehosteter Sync-Server (`server/`) gleicht die Daten zwischen Geräten ab.
+
+Drei Bereiche, unten als Reiter:
+
+- **Habits:** tägliche Routinen mit Schritten, Serien und Wochenleiste, dazu Aufgaben mit
+  Schnelleingabe und Erinnerungen. Übernommen aus der früheren App Takt (ohne Fokus-Timer).
+- **Dehnen:** Routinen mit Timer, Sprachansage und Übungsbibliothek.
+- **Training:** Workouts mit Sätzen, Gewichten, Vorlagen und Pausen-Timer.
 
 ## Entwicklung
 
@@ -90,9 +98,16 @@ Deutsch und Englisch. Texte stehen in `src/lib/i18n/messages.ts`; fehlt eine eng
 
 ## Daten
 
-Eigene Übungen und Routinen liegen in IndexedDB, also nur in diesem Browser auf diesem Gerät.
-Export und Import als JSON (Menü → Daten & Einstellungen) dienen als Backup und zum Übertragen
-zwischen Geräten.
+Alle Daten liegen in IndexedDB auf dem Gerät; die App funktioniert ohne Netz. Export und Import als
+JSON (Menü → Daten & Einstellungen) dienen als Backup. Ein Export aus Takt lässt sich dort ebenfalls
+übernehmen.
+
+### Sync
+
+Optional gleicht die App alle Daten über einen eigenen kleinen PHP/MySQL-Server ab (z. B. auf
+normalem Webhosting). Jede Änderung landet in einem Postausgang in IndexedDB
+(`src/lib/storage/db.ts`) und wird von `src/lib/sync/engine.svelte.ts` gesendet; pro Datensatz
+gewinnt die neuere Änderung. Einrichtung und Details: [server/README.md](server/README.md).
 
 ## Lizenz
 

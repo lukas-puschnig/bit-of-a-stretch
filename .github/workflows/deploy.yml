@@ -26,6 +26,8 @@ jobs:
       - run: npm run lint
       - run: npm run check
       - run: npm test
+      # Sync server (server/): PHP comes with the runner image.
+      - run: php server/tests/run.php
       - run: npm run build
         env:
           # Pages serves the project at https://<user>.github.io/<repo>/

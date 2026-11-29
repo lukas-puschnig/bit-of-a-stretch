@@ -69,6 +69,15 @@ class Training {
     })
   }
 
+  /** Re-reads exercises, templates and history, e.g. after a sync; the running workout stays. */
+  async reload() {
+    if (!this.storage) return
+    const data = await this.storage.loadTraining()
+    this.customLifts = data.lifts
+    this.templates = data.templates
+    this.workouts = data.workouts
+  }
+
   /** Adds the starter templates once; skips names that already exist. */
   private async addStarterTemplates() {
     const flag = 'starter-templates-v1'

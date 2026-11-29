@@ -1,0 +1,12 @@
+# Only api.php and setup.php are meant to be called.
+<FilesMatch "^(config|config\.sample|lib)\.php$|\.md$">
+    Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Always HTTPS, as the password and token travel with each request.
+    RewriteCond %{HTTPS} !=on
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+    RewriteRule ^tests/ - [F]
+</IfModule>
+Options -Indexes

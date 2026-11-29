@@ -13,6 +13,7 @@
   import { isStoragePersisted, requestPersistentStorage } from '../lib/storage/db'
   import { library, type ImportMode } from '../lib/stores/library.svelte'
   import HabitSettings from '../components/habits/HabitSettings.svelte'
+  import SyncSettings from '../components/SyncSettings.svelte'
   import { habits } from '../lib/stores/habits.svelte'
   import { training } from '../lib/stores/training.svelte'
 
@@ -119,6 +120,8 @@
         {message.text}
       </p>
     {/if}
+
+    <SyncSettings />
 
     <section class="flex flex-col gap-4 card p-4">
       <h2 class="font-semibold">{t('data.settings')}</h2>

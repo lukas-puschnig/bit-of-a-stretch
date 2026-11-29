@@ -17,7 +17,7 @@
   /** Day chosen by chip; undefined = use the default. */
   let manual = $state<DateKey | null | undefined>(undefined)
   let focused = $state(false)
-  let container: HTMLFormElement
+  let container: HTMLFormElement | undefined = $state()
   let input: HTMLInputElement
 
   // Choosing another day in the week strip brings its default back.
@@ -52,7 +52,7 @@
   class="flex flex-col gap-3"
   onsubmit={submit}
   onfocusin={() => (focused = true)}
-  onfocusout={() => setTimeout(() => (focused = container.contains(document.activeElement)), 0)}
+  onfocusout={() => setTimeout(() => (focused = !!container?.contains(document.activeElement)), 0)}
 >
   <div class="flex items-center gap-2">
     <Icon name="plus" class="size-5 shrink-0 text-muted" />
