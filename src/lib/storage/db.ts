@@ -1,5 +1,8 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Exercise, Routine, Settings } from '../model/types'
+import type { HabitData } from '../habits/data'
+import type { DateKey } from '../habits/date'
+import type { Habit, HabitLog, HabitSettings, Todo } from '../habits/types'
 import type { Lift, Template, Workout } from '../training/types'
 import type { TrainingData } from '../training/validation'
 
@@ -13,18 +16,32 @@ interface StretchDB extends DBSchema {
   templates: { key: string; value: Template }
   /** Finished workouts. The running one lives in `meta`. */
   workouts: { key: string; value: Workout }
+  habits: { key: string; value: Habit }
+  /** One record per habit and day, keyed by `logKey`. */
+  habitLogs: { key: string; value: StoredLog }
+  todos: { key: string; value: Todo }
 }
+
+/** A day's log of one habit; the record carries its key parts so they can be read back. */
+export interface StoredLog extends HabitLog {
+  day: DateKey
+  habitId: string
+}
+
+export const logKey = (day: DateKey, habitId: string) => `${day}|${habitId}`
 
 type TrainingStore = 'lifts' | 'templates' | 'workouts'
 
 const DB_NAME = 'bit-of-a-stretch'
-const DB_VERSION = 2
+const DB_VERSION = 3
 
 const META_SETTINGS = 'settings'
 const META_ROUTINE_ORDER = 'routineOrder'
 const META_INITIALIZED = 'initialized'
 const META_ACTIVE_WORKOUT = 'activeWorkout'
 const META_TEMPLATE_ORDER = 'templateOrder'
+const META_HABIT_ORDER = 'habitOrder'
+const META_HABIT_SETTINGS = 'habitSettings'
 
 let shared: Promise<Storage> | undefined
 
@@ -56,6 +73,11 @@ export class Storage {
           db.createObjectStore('lifts', { keyPath: 'id' })
           db.createObjectStore('templates', { keyPath: 'id' })
           db.createObjectStore('workouts', { keyPath: 'id' })
+        }
+        if (oldVersion < 3) {
+          db.createObjectStore('habits', { keyPath: 'id' })
+          db.createObjectStore('habitLogs')
+          db.createObjectStore('todos', { keyPath: 'id' })
         }
       },
     })
@@ -191,6 +213,95 @@ export class Storage {
         data.templates.map((t) => t.id),
         META_TEMPLATE_ORDER,
       ),
+    ])
+    await tx.done
+  }
+
+  // ── Habits ──────────────────────────────────────────────────────────────
+
+  async loadHabits(): Promise<HabitData & { settingsStored: boolean }> {
+    const tx = this.db.transaction(['habits', 'habitLogs', 'todos', 'meta'])
+    const [habits, logs, todos, settings, order] = await Promise.all([
+      tx.objectStore('habits').getAll(),
+      tx.objectStore('habitLogs').getAll(),
+      tx.objectStore('todos').getAll(),
+      tx.objectStore('meta').get(META_HABIT_SETTINGS),
+      tx.objectStore('meta').get(META_HABIT_ORDER),
+    ])
+    const rank = new Map((Array.isArray(order) ? order : []).map((id, i) => [id, i]))
+    const dayLogs: HabitData['logs'] = {}
+    for (const { day, habitId, done, complete } of logs) {
+      ;(dayLogs[day] ??= {})[habitId] = { done, complete }
+    }
+    return {
+      habits: habits.sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity)),
+      logs: dayLogs,
+      todos,
+      settings: settings as HabitSettings,
+      settingsStored: settings !== undefined,
+    }
+  }
+
+  async putHabit(habit: Habit, order: string[]): Promise<void> {
+    const tx = this.db.transaction(['habits', 'meta'], 'readwrite')
+    await Promise.all([
+      tx.objectStore('habits').put(habit),
+      tx.objectStore('meta').put(order, META_HABIT_ORDER),
+    ])
+    await tx.done
+  }
+
+  /** Deletes a habit together with its logs. */
+  async deleteHabit(id: string, order: string[], logDays: DateKey[]): Promise<void> {
+    const tx = this.db.transaction(['habits', 'habitLogs', 'meta'], 'readwrite')
+    await Promise.all([
+      tx.objectStore('habits').delete(id),
+      ...logDays.map((day) => tx.objectStore('habitLogs').delete(logKey(day, id))),
+      tx.objectStore('meta').put(order, META_HABIT_ORDER),
+    ])
+    await tx.done
+  }
+
+  async putHabitOrder(order: string[]): Promise<void> {
+    await this.db.put('meta', order, META_HABIT_ORDER)
+  }
+
+  /** Saves a day's log of a habit; an empty or missing log removes it. */
+  async putHabitLog(day: DateKey, habitId: string, log: HabitLog | undefined): Promise<void> {
+    const key = logKey(day, habitId)
+    if (log?.done.length) await this.db.put('habitLogs', { ...log, day, habitId }, key)
+    else await this.db.delete('habitLogs', key)
+  }
+
+  async putTodo(todo: Todo): Promise<void> {
+    await this.db.put('todos', todo)
+  }
+
+  async deleteTodo(id: string): Promise<void> {
+    await this.db.delete('todos', id)
+  }
+
+  async putHabitSettings(settings: HabitSettings): Promise<void> {
+    await this.db.put('meta', settings, META_HABIT_SETTINGS)
+  }
+
+  /** Replaces all habit data, e.g. from a backup or a Takt export. */
+  async replaceHabits(data: HabitData): Promise<void> {
+    const stores = ['habits', 'habitLogs', 'todos'] as const
+    const tx = this.db.transaction([...stores, 'meta'], 'readwrite')
+    await Promise.all(stores.map((s) => tx.objectStore(s).clear()))
+    const logs = Object.entries(data.logs).flatMap(([day, entries]) =>
+      Object.entries(entries).map(([habitId, log]) => ({ ...log, day, habitId })),
+    )
+    await Promise.all([
+      ...data.habits.map((h) => tx.objectStore('habits').put(h)),
+      ...logs.map((l) => tx.objectStore('habitLogs').put(l, logKey(l.day, l.habitId))),
+      ...data.todos.map((t) => tx.objectStore('todos').put(t)),
+      tx.objectStore('meta').put(
+        data.habits.map((h) => h.id),
+        META_HABIT_ORDER,
+      ),
+      tx.objectStore('meta').put(data.settings, META_HABIT_SETTINGS),
     ])
     await tx.done
   }

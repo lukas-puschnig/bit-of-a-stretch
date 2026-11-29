@@ -2,11 +2,13 @@
   import Menu from './components/Menu.svelte'
   import { i18n, t } from './lib/i18n/i18n.svelte'
   import { router } from './lib/router.svelte'
+  import { habits } from './lib/stores/habits.svelte'
   import { library } from './lib/stores/library.svelte'
   import { training } from './lib/stores/training.svelte'
   import { useTheme } from './lib/theme'
   import DataView from './views/DataView.svelte'
   import ExerciseLibrary from './views/ExerciseLibrary.svelte'
+  import HabitsView from './views/HabitsView.svelte'
   import HomeView from './views/HomeView.svelte'
   import PlayerView from './views/PlayerView.svelte'
   import RoutineEditor from './views/RoutineEditor.svelte'
@@ -28,7 +30,7 @@
   })
 </script>
 
-{#if !library.ready || !training.ready}
+{#if !library.ready || !training.ready || !habits.ready}
   <div class="grid h-dvh place-items-center text-muted">{t('app.loading')}</div>
 {:else if route.name === 'play'}
   {@const routine = library.routine(route.routine)}
@@ -59,6 +61,8 @@
   {#key route.id}
     <TemplateEditor original={route.id ? training.template(route.id) : undefined} />
   {/key}
+{:else if route.name === 'habits'}
+  <HabitsView />
 {:else if route.name === 'lifts'}
   <LiftLibrary />
 {:else if route.name === 'training' || route.name === 'workout' || route.name === 'workout-detail'}

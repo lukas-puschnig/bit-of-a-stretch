@@ -12,6 +12,8 @@
   import { ValidationError } from '../lib/model/validation'
   import { isStoragePersisted, requestPersistentStorage } from '../lib/storage/db'
   import { library, type ImportMode } from '../lib/stores/library.svelte'
+  import HabitSettings from '../components/habits/HabitSettings.svelte'
+  import { habits } from '../lib/stores/habits.svelte'
   import { training } from '../lib/stores/training.svelte'
 
   let persisted = $state<boolean>()
@@ -34,7 +36,7 @@
   }
 
   function exportFile() {
-    const backup = library.exportBackup(training.exportData())
+    const backup = library.exportBackup(training.exportData(), habits.exportData())
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -65,6 +67,7 @@
     if (!pending) return
     await library.importBackup(pending, mode)
     if (pending.training) await training.importData(pending.training, mode)
+    if (pending.habits) await habits.importData(pending.habits, mode)
     message = { text: t('data.imported', counts(pending)) }
     pending = undefined
   }
@@ -178,6 +181,8 @@
         />
       </div>
     </section>
+
+    <HabitSettings />
 
     <section class="card p-4">
       <h2 class="font-semibold">{t('data.backup')}</h2>

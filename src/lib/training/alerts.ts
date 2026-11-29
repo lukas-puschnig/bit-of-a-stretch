@@ -67,7 +67,13 @@ export async function requestNotifications(): Promise<Permission> {
 function setupNative(names: ChannelNames, onTap: () => void): Promise<boolean> {
   nativeSetup ??= (async () => {
     try {
-      await LocalNotifications.addListener('localNotificationActionPerformed', onTap)
+      // Habit reminders share the plugin; they have their own handler.
+      await LocalNotifications.addListener(
+        'localNotificationActionPerformed',
+        ({ notification }) => {
+          if (notification.id === WORKOUT_ID || notification.id === REST_ID) onTap()
+        },
+      )
       await LocalNotifications.createChannel({
         id: 'workout',
         name: names.workout,

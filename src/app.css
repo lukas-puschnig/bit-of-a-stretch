@@ -36,6 +36,29 @@
   --inset-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
 }
 
+/* Habit accents (see src/lib/habits/colors.ts), taken over from Takt. Dark is the default. */
+:root {
+  --habit-fuchsia: #ff4db2;
+  --habit-koralle: #ff8f6b;
+  --habit-bernstein: #f2b93b;
+  --habit-salbei: #8cc79a;
+  --habit-petrol: #3fbdb6;
+  --habit-himmel: #6bb2f2;
+  --habit-indigo: #9488f0;
+  --habit-pflaume: #c77ddb;
+}
+
+:root[data-theme='light'] {
+  --habit-fuchsia: #d61f8c;
+  --habit-koralle: #f26a4b;
+  --habit-bernstein: #d9970b;
+  --habit-salbei: #5f9a6c;
+  --habit-petrol: #1d8a85;
+  --habit-himmel: #3487d1;
+  --habit-indigo: #6656d4;
+  --habit-pflaume: #9a45b0;
+}
+
 @utility pt-safe {
   padding-top: var(--inset-top);
 }

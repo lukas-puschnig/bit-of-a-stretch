@@ -10,7 +10,8 @@
   let { label, hint, checked, disabled = false, onchange }: Props = $props()
 </script>
 
-<label class={['flex items-center justify-between gap-4', disabled && 'opacity-50']}>
+<!-- relative keeps the hidden checkbox inside the label, so focusing it does not scroll a sheet. -->
+<label class={['relative flex items-center justify-between gap-4', disabled && 'opacity-50']}>
   <span class="min-w-0">
     <span class="block">{label}</span>
     {#if hint}<span class="block text-xs text-muted">{hint}</span>{/if}

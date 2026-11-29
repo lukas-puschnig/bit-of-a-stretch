@@ -5,6 +5,7 @@ import { migrateRestAfter } from '../model/plan'
 import { DEFAULT_SETTINGS, type Exercise, type Routine, type Settings } from '../model/types'
 import { openStorage, requestPersistentStorage, type Storage } from '../storage/db'
 import { freeName } from '../util/format'
+import type { HabitData } from '../habits/data'
 import type { TrainingData } from '../training/validation'
 
 export type ImportMode = 'replace' | 'merge'
@@ -109,13 +110,14 @@ class Library {
     await this.write((s) => s.putSettings(settings))
   }
 
-  exportBackup(training?: TrainingData): Backup {
+  exportBackup(training?: TrainingData, habits?: HabitData): Backup {
     return createBackup(
       $state.snapshot(this.exercises),
       $state.snapshot(this.routines),
       $state.snapshot(this.settings),
       new Date(),
       training,
+      habits,
     )
   }
 

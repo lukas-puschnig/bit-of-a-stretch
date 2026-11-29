@@ -6,7 +6,12 @@
   import { formatSeconds } from '../lib/training/workout'
   import Icon, { type IconName } from './Icon.svelte'
 
-  const tabs: { route: Route; label: 'tabs.stretching' | 'tabs.training'; icon: IconName }[] = [
+  const tabs: {
+    route: Route
+    label: 'tabs.habits' | 'tabs.stretching' | 'tabs.training'
+    icon: IconName
+  }[] = [
+    { route: { name: 'habits' }, label: 'tabs.habits', icon: 'listChecks' },
     { route: { name: 'home' }, label: 'tabs.stretching', icon: 'stretch' },
     { route: { name: 'training' }, label: 'tabs.training', icon: 'dumbbell' },
   ]
@@ -14,7 +19,9 @@
   const section = $derived(
     ['training', 'workout-detail', 'edit-template', 'lifts'].includes(router.route.name)
       ? 'training'
-      : 'home',
+      : router.route.name === 'habits'
+        ? 'habits'
+        : 'home',
   )
 
   let now = $state(Date.now())
@@ -44,7 +51,7 @@
       <Icon name="chevron" class="size-4 text-success" />
     </a>
   {/if}
-  <nav class="mx-auto grid max-w-md grid-cols-2" aria-label={t('tabs.label')}>
+  <nav class="mx-auto grid max-w-md grid-cols-3" aria-label={t('tabs.label')}>
     {#each tabs as tab (tab.label)}
       {@const current = section === tab.route.name}
       <a

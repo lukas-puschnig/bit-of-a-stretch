@@ -11,6 +11,7 @@ export type Route =
   | { name: 'workout-detail'; id: string }
   | { name: 'edit-template'; id?: string }
   | { name: 'lifts' }
+  | { name: 'habits' }
 
 export function parseHash(hash: string): Route {
   const [first, second, third] = hash
@@ -25,6 +26,7 @@ export function parseHash(hash: string): Route {
   if (first === 'exercises') return { name: 'exercises' }
   if (first === 'data') return { name: 'data' }
   if (first === 'workout') return { name: 'workout' }
+  if (first === 'habits') return { name: 'habits' }
   if (first === 'training') {
     if (second === 'exercises') return { name: 'lifts' }
     if (second === 'history' && third) return { name: 'workout-detail', id: third }
@@ -58,5 +60,7 @@ export function href(route: Route): string {
       return `#/training/templates/${route.id ? enc(route.id) : 'new'}`
     case 'lifts':
       return '#/training/exercises'
+    case 'habits':
+      return '#/habits'
   }
 }
