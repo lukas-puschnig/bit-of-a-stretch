@@ -50,6 +50,11 @@
     repeat: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
     clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 7v5l3 2',
     info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 16v-4M12 8h.01',
+    trophy:
+      'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4ZM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3',
+    trendUp: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+    trendDown: 'M3 7l6 6 4-4 8 8M15 17h6v-6',
+    chart: 'M4 20V10M10 20V4M16 20v-7M2 20h20',
   } as const
 
   export type IconName = keyof typeof PATHS

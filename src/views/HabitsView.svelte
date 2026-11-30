@@ -1,4 +1,5 @@
 <script lang="ts">
+  import GymBagCard from '../components/habits/GymBagCard.svelte'
   import HabitCard from '../components/habits/HabitCard.svelte'
   import HabitEditor from '../components/habits/HabitEditor.svelte'
   import TodoSection from '../components/habits/TodoSection.svelte'
@@ -55,6 +56,10 @@
     <WeekStrip bind:selected={habits.selectedDay} />
 
     <TodoSection {day} />
+
+    {#if habits.settings.gymBag}
+      <GymBagCard {day} />
+    {/if}
 
     {#if habits.activeHabits.length === 0}
       <div class="flex flex-col items-start gap-3 card p-5">

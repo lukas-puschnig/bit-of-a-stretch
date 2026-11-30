@@ -788,7 +788,7 @@
         "de": "Wirbelsäule, Beinrückseite, Hüfte und Brust, ca. 20 Minuten.",
         "en": "Spine, hamstrings, hips and chest, about 20 minutes."
       },
-      "prepTime": 5,
+      "prepTime": 10,
       "restTime": 12,
       "entries": [
         {
@@ -797,35 +797,43 @@
         },
         {
           "exerciseId": "thread-the-needle",
-          "duration": 45
+          "duration": 45,
+          "restBefore": 9
         },
         {
           "exerciseId": "childs-pose",
-          "duration": 30
+          "duration": 45,
+          "restBefore": 9
         },
         {
           "exerciseId": "neck-flexion",
-          "duration": 45
+          "duration": 45,
+          "restBefore": 12
         },
         {
           "exerciseId": "diver",
-          "duration": 45
+          "duration": 45,
+          "restBefore": 9
         },
         {
           "exerciseId": "standing-forward-fold",
-          "duration": 45
+          "duration": 45,
+          "restBefore": 9
         },
         {
           "exerciseId": "deep-split-squat",
-          "duration": 60
+          "duration": 45,
+          "restBefore": 12
         },
         {
           "exerciseId": "modified-seated-twist",
-          "duration": 30
+          "duration": 60,
+          "restBefore": 9
         },
         {
           "exerciseId": "supine-twist",
-          "duration": 45
+          "duration": 30,
+          "restBefore": 12
         },
         {
           "exerciseId": "frog",
@@ -833,15 +841,18 @@
         },
         {
           "exerciseId": "pigeon",
-          "duration": 60
+          "duration": 45,
+          "restBefore": 12
         },
         {
           "exerciseId": "side-lunge",
-          "duration": 45
+          "duration": 30,
+          "restBefore": 12
         },
         {
           "exerciseId": "pancake",
-          "duration": 60
+          "duration": 60,
+          "restBefore": 15
         },
         {
           "exerciseId": "doorway-pec",

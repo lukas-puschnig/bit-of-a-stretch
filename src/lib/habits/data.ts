@@ -133,6 +133,7 @@ export function parseHabitSettings(value: unknown): HabitSettings {
     dailyReminder: isTime(s.dailyReminder) ? s.dailyReminder : '',
     summaryRoutines: typeof s.summaryRoutines === 'boolean' ? s.summaryRoutines : d.summaryRoutines,
     stickyReminders: typeof s.stickyReminders === 'boolean' ? s.stickyReminders : d.stickyReminders,
+    gymBag: typeof s.gymBag === 'boolean' ? s.gymBag : d.gymBag,
   }
 }
 

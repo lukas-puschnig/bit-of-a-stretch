@@ -13,6 +13,7 @@
   import PlayerView from './views/PlayerView.svelte'
   import RoutineEditor from './views/RoutineEditor.svelte'
   import LiftLibrary from './views/training/LiftLibrary.svelte'
+  import LiftStats from './views/training/LiftStats.svelte'
   import TemplateEditor from './views/training/TemplateEditor.svelte'
   import TrainingHome from './views/training/TrainingHome.svelte'
   import WorkoutDetail from './views/training/WorkoutDetail.svelte'
@@ -64,7 +65,11 @@
   {/key}
 {:else if route.name === 'habits'}
   <HabitsView />
-{:else if route.name === 'lifts'}
+{:else if route.name === 'lift-stats' && training.liftById.get(route.id)}
+  {#key route.id}
+    <LiftStats lift={training.liftById.get(route.id)!} />
+  {/key}
+{:else if route.name === 'lifts' || route.name === 'lift-stats'}
   <LiftLibrary />
 {:else if route.name === 'training' || route.name === 'workout' || route.name === 'workout-detail'}
   <TrainingHome />

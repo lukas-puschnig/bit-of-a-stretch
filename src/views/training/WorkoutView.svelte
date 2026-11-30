@@ -8,9 +8,11 @@
   import { library } from '../../lib/stores/library.svelte'
   import { training } from '../../lib/stores/training.svelte'
   import { formatVolume } from '../../lib/training/actions'
+  import { bestsBefore, previousSession } from '../../lib/training/stats'
   import type { Lift, Workout, WorkoutExercise } from '../../lib/training/types'
   import {
     formatSeconds,
+    lastRest,
     newExercise,
     newSet,
     previousSets,
@@ -37,12 +39,17 @@
   let templateChoice = $state(false)
   const template = $derived(workout.templateId ? training.template(workout.templateId) : undefined)
 
-  /** Rest countdown: total and remaining seconds, while it runs. */
+  /**
+   * Rest countdown: total and remaining seconds. Once it has run out it keeps
+   * counting into the negative (overtime) until skipped or the next set.
+   */
   const rest = $derived.by(() => {
     const ends = workout.restEndsAt
-    if (!ends || ends <= now || !workout.lapStartedAt) return undefined
+    if (!ends || !workout.lapStartedAt) return undefined
+    const left = Math.ceil((ends - now) / 1000)
     return {
-      left: Math.ceil((ends - now) / 1000),
+      left,
+      over: left <= 0,
       total: Math.max(1, Math.round((ends - workout.lapStartedAt) / 1000)),
     }
   })
@@ -62,7 +69,9 @@
 
   function adjustRest(by: number) {
     if (!workout.restEndsAt) return
-    workout.restEndsAt = Math.max(Date.now() + 1000, workout.restEndsAt + by * 1000)
+    // In overtime, +15 starts a fresh short rest from now.
+    const base = Math.max(workout.restEndsAt, Date.now())
+    workout.restEndsAt = Math.max(Date.now() + 1000, base + by * 1000)
   }
 
   function pick(lifts: Lift[]) {
@@ -76,7 +85,11 @@
     for (const lift of lifts) {
       const prev = previousSets(training.workouts, lift.id, workout.startedAt)
       const sets = prev.length ? prev.map((p) => newSet({ kind: p.kind })) : [newSet()]
-      workout.exercises.push(newExercise(lift.id, sets))
+      const block = newExercise(lift.id, sets)
+      // The rest chosen for this exercise last time carries over.
+      const rest = lastRest(training.workouts, training.templates, lift.id)
+      if (rest !== undefined) block.rest = rest
+      workout.exercises.push(block)
     }
   }
 
@@ -159,23 +172,39 @@
     </div>
     {#if rest}
       <div class="mx-auto flex max-w-3xl items-center gap-2 px-3 pb-2" role="timer">
-        <div class="relative h-9 min-w-0 flex-1 overflow-hidden rounded-lg bg-tint/6">
-          <div
-            class="absolute inset-y-0 left-0 bg-accent/25 transition-[width] duration-1000 ease-linear"
-            style:width="{(rest.left / rest.total) * 100}%"
-          ></div>
-          <p class="relative flex h-full items-center gap-2 px-3 text-sm">
-            <Icon name="stopwatch" class="size-4 text-accent" />
-            <span class="font-medium">{t('rest.label')}</span>
-            <span class="ml-auto font-semibold tabular-nums">{formatSeconds(rest.left)}</span>
+        <div
+          class={[
+            'relative h-9 min-w-0 flex-1 overflow-hidden rounded-lg transition-colors',
+            rest.over ? 'bg-danger/15' : 'bg-tint/6',
+          ]}
+        >
+          {#if !rest.over}
+            <div
+              class="absolute inset-y-0 left-0 bg-accent/25 transition-[width] duration-1000 ease-linear"
+              style:width="{(rest.left / rest.total) * 100}%"
+            ></div>
+          {/if}
+          <p
+            class={[
+              'relative flex h-full items-center gap-2 px-3 text-sm',
+              rest.over && 'text-danger',
+            ]}
+          >
+            <Icon name="stopwatch" class="size-4 {rest.over ? 'text-danger' : 'text-accent'}" />
+            <span class="font-medium">{rest.over ? t('rest.over') : t('rest.label')}</span>
+            <span class="ml-auto font-semibold tabular-nums">
+              {rest.over ? `−${formatSeconds(-rest.left)}` : formatSeconds(rest.left)}
+            </span>
           </p>
         </div>
-        <button
-          type="button"
-          class="h-9 rounded-lg bg-tint/6 px-2.5 text-sm font-medium tabular-nums hover:bg-tint/10"
-          aria-label={t('rest.less')}
-          onclick={() => adjustRest(-15)}>−15</button
-        >
+        {#if !rest.over}
+          <button
+            type="button"
+            class="h-9 rounded-lg bg-tint/6 px-2.5 text-sm font-medium tabular-nums hover:bg-tint/10"
+            aria-label={t('rest.less')}
+            onclick={() => adjustRest(-15)}>−15</button
+          >
+        {/if}
         <button
           type="button"
           class="h-9 rounded-lg bg-tint/6 px-2.5 text-sm font-medium tabular-nums hover:bg-tint/10"
@@ -184,8 +213,12 @@
         >
         <button
           type="button"
-          class="h-9 rounded-lg bg-accent px-3 text-sm font-semibold text-white hover:opacity-90"
-          onclick={() => delete workout.restEndsAt}>{t('rest.skip')}</button
+          class={[
+            'h-9 rounded-lg px-3 text-sm font-semibold text-white hover:opacity-90',
+            rest.over ? 'bg-rose-600' : 'bg-accent',
+          ]}
+          onclick={() => delete workout.restEndsAt}
+          >{rest.over ? t('rest.dismiss') : t('rest.skip')}</button
         >
       </div>
     {/if}
@@ -193,7 +226,15 @@
 
   <main class="mx-auto flex max-w-3xl flex-col gap-3 px-3 pt-4">
     {#each workout.exercises as block, i (block.id)}
+      {@const tracking = training.liftById.get(block.liftId)?.tracking ?? 'weightReps'}
       <ExerciseBlock
+        prior={bestsBefore(training.workouts, block.liftId, tracking, workout.startedAt)}
+        previousVolume={previousSession(
+          training.workouts,
+          block.liftId,
+          tracking,
+          workout.startedAt,
+        )?.volume}
         exercise={block}
         lift={training.liftById.get(block.liftId)}
         previous={previousSets(training.workouts, block.liftId, workout.startedAt)}

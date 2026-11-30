@@ -9,7 +9,7 @@
   import { training } from '../../lib/stores/training.svelte'
   import { beginWorkout } from '../../lib/training/actions'
   import type { Lift, Template } from '../../lib/training/types'
-  import { newExercise, newSet, previousSets, uid } from '../../lib/training/workout'
+  import { lastRest, newExercise, newSet, previousSets, uid } from '../../lib/training/workout'
   import { AutoSaver } from '../../lib/util/autosave'
   import { freeName } from '../../lib/util/format'
 
@@ -87,7 +87,10 @@
       // Plan from the last time, which is usually the starting point.
       const prev = previousSets(training.workouts, lift.id)
       const sets = prev.length ? prev.map((p) => newSet(p)) : [newSet(), newSet(), newSet()]
-      draft.exercises.push(newExercise(lift.id, sets))
+      const block = newExercise(lift.id, sets)
+      const rest = lastRest(training.workouts, training.templates, lift.id)
+      if (rest !== undefined) block.rest = rest
+      draft.exercises.push(block)
     }
   }
 

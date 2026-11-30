@@ -556,5 +556,23 @@
       "de": "Adduktoren (Maschine)",
       "en": "Hip adduction (machine)"
     }
+  },
+  {
+    "id": "trap-bar-deadlift",
+    "muscle": "back",
+    "tracking": "weightReps",
+    "name": {
+      "de": "Kreuzheben (Trap Bar)",
+      "en": "Deadlift (trap bar)"
+    }
+  },
+  {
+    "id": "back-extension-machine",
+    "muscle": "back",
+    "tracking": "weightReps",
+    "name": {
+      "de": "Rückenstrecker (Maschine)",
+      "en": "Back extension (machine)"
+    }
   }
 ]

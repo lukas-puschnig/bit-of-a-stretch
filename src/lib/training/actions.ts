@@ -23,6 +23,11 @@ export function formatVolume(kg: number): string {
   return `${Math.round(kg).toLocaleString(i18n.locale)} kg`
 }
 
+/** "12k kg" for chart axes. */
+export function formatVolumeShort(kg: number): string {
+  return `${new Intl.NumberFormat(i18n.locale, { notation: 'compact', maximumFractionDigits: 1 }).format(kg)} kg`
+}
+
 export function formatDate(ms: number, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat(i18n.locale, options).format(ms)
 }

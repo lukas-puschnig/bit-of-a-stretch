@@ -2,6 +2,7 @@ import { mergeBy } from '../model/backup'
 import { openStorage, type Storage } from '../storage/db'
 import { catalogLifts, starterTemplates } from '../training/catalog'
 import type { Lift, Template, Workout } from '../training/types'
+import { parseHevy, templatesFromHistory } from '../training/hevy'
 import type { TrainingData } from '../training/validation'
 import {
   emptyWorkout,
@@ -235,6 +236,28 @@ class Training {
     this.workouts = [...this.workouts].sort((a, b) => b.startedAt - a.startedAt)
     const all = this.exportData()
     await this.write((s) => s.replaceTraining(all))
+  }
+
+  /**
+   * Takes over a Hevy CSV export: workouts into the history (again importing
+   * updates them), unknown exercises as custom ones, and optionally templates
+   * planned from the latest session of each workout name.
+   */
+  async importHevy(text: string, updateTemplates: boolean) {
+    const known = [...catalogLifts('de'), ...catalogLifts('en'), ...this.customLifts]
+    const result = parseHevy(text, known)
+    const planned = updateTemplates
+      ? templatesFromHistory(result.workouts, $state.snapshot(this.templates))
+      : { templates: [], workouts: result.workouts }
+    await this.importData(
+      { lifts: result.lifts, templates: planned.templates, workouts: planned.workouts },
+      'merge',
+    )
+    return {
+      workouts: planned.workouts.length,
+      templates: planned.templates.length,
+      lifts: result.lifts.length,
+    }
   }
 
   private async write(operation: (storage: Storage) => Promise<void>) {

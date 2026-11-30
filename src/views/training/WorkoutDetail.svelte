@@ -2,7 +2,15 @@
   import Icon from '../../components/Icon.svelte'
   import PageLayout from '../../components/PageLayout.svelte'
   import { t } from '../../lib/i18n/i18n.svelte'
-  import { router } from '../../lib/router.svelte'
+  import WorkoutInsights from '../../components/training/WorkoutInsights.svelte'
+  import { href, router } from '../../lib/router.svelte'
+  import {
+    bestsBefore,
+    change,
+    exerciseVolume,
+    previousSession,
+    setRecords,
+  } from '../../lib/training/stats'
   import { training } from '../../lib/stores/training.svelte'
   import { beginWorkout, formatDate, formatVolume } from '../../lib/training/actions'
   import type { SetKind, Workout } from '../../lib/training/types'
@@ -65,12 +73,48 @@
     {/each}
   </div>
 
+  <WorkoutInsights {workout} />
+
   <div class="flex flex-col gap-3">
     {#each workout.exercises as block (block.id)}
       {@const lift = training.liftById.get(block.liftId)}
       {@const tracking = lift?.tracking ?? 'weightReps'}
+      {@const records = setRecords(
+        block.sets,
+        tracking,
+        bestsBefore(training.workouts, block.liftId, tracking, workout.startedAt),
+      )}
+      {@const volume = exerciseVolume(block)}
+      {@const before = previousSession(
+        training.workouts,
+        block.liftId,
+        tracking,
+        workout.startedAt,
+      )}
+      {@const delta = change(volume, before?.volume)}
       <article class="card p-3">
-        <h3 class="font-semibold text-accent">{lift?.name ?? t('block.unknown')}</h3>
+        <div class="flex items-baseline justify-between gap-2">
+          {#if lift}
+            <a
+              class="font-semibold text-accent hover:underline"
+              href={href({ name: 'lift-stats', id: lift.id })}>{lift.name}</a
+            >
+          {:else}
+            <h3 class="font-semibold text-accent">{t('block.unknown')}</h3>
+          {/if}
+          {#if delta !== undefined && volume > 0}
+            <span
+              class={[
+                'inline-flex shrink-0 items-center gap-1 text-xs font-medium tabular-nums',
+                delta >= 0 ? 'text-success' : 'text-danger',
+              ]}
+              title={t('insights.exerciseVsLast', { volume: formatVolume(before!.volume) })}
+            >
+              <Icon name={delta >= 0 ? 'trendUp' : 'trendDown'} class="size-3.5" />
+              {delta > 0 ? '+' : delta < 0 ? '−' : '±'}{Math.abs(Math.round(delta * 100))} %
+            </span>
+          {/if}
+        </div>
         {#if block.notes}<p class="mt-0.5 text-xs text-muted">{block.notes}</p>{/if}
         <ol class="mt-2 flex flex-col gap-1 text-sm">
           {#each block.sets as set, i (set.id)}
@@ -79,6 +123,14 @@
                 {set.kind === 'normal' ? i + 1 : t(`set.short.${set.kind}`)}
               </span>
               <span class="font-medium">{formatSet(set, tracking)}</span>
+              {#if records[i]?.length}
+                <span
+                  class="inline-flex items-center gap-1 rounded-full bg-warning/15 px-1.5 text-[11px] font-medium text-warning"
+                  title={records[i]!.map((k) => t(`record.${k}`)).join(', ')}
+                >
+                  <Icon name="trophy" class="size-3" />PR
+                </span>
+              {/if}
             </li>
           {/each}
         </ol>

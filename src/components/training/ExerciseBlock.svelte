@@ -1,11 +1,12 @@
 <script lang="ts">
   import { t } from '../../lib/i18n/i18n.svelte'
+  import { href } from '../../lib/router.svelte'
   import { library } from '../../lib/stores/library.svelte'
+  import { formatVolume } from '../../lib/training/actions'
   import { unlockSound } from '../../lib/training/alerts'
+  import { exerciseVolume, setRecords, type Bests } from '../../lib/training/stats'
   import {
     FIELDS,
-    REST_OPTIONS,
-    RPE_VALUES,
     SET_KINDS,
     type Lift,
     type SetField,
@@ -24,6 +25,8 @@
     setDefaults,
   } from '../../lib/training/workout'
   import Icon from '../Icon.svelte'
+  import RestSheet from './RestSheet.svelte'
+  import RpeSheet, { rpeColor } from './RpeSheet.svelte'
 
   interface Props {
     exercise: WorkoutExercise
@@ -39,6 +42,10 @@
     onreplace: () => void
     /** A set was checked off; restarts the set clock and the rest. */
     onsetdone?: () => void
+    /** Bests before this workout; checked sets that beat them get a trophy. */
+    prior?: Bests
+    /** Volume of this exercise the last time, for comparison while training. */
+    previousVolume?: number
   }
 
   let {
@@ -52,6 +59,8 @@
     onremove,
     onreplace,
     onsetdone,
+    prior,
+    previousVolume,
   }: Props = $props()
 
   const tracking = $derived(lift?.tracking ?? 'weightReps')
@@ -59,6 +68,16 @@
   const live = $derived(mode === 'live')
   const rpe = $derived(live && library.settings.showRpe)
   let menuOpen = $state(false)
+  let restOpen = $state(false)
+  /** Index of the set whose RPE is being chosen. */
+  let rpeIndex = $state<number>()
+  let rpeOpen = $state(false)
+
+  /** Records per set, only for checked sets of a live workout. */
+  const records = $derived(
+    live && prior ? setRecords(exercise.sets, tracking, prior) : exercise.sets.map(() => []),
+  )
+  const volume = $derived(exerciseVolume(exercise))
 
   /** What an empty field takes when the set is checked off; shown as its placeholder. */
   const defaults = $derived(setDefaults(exercise.sets, previous, fields))
@@ -90,14 +109,21 @@
       .join(' '),
   )
 
-  function setRest(value: string) {
-    if (value === '') delete exercise.rest
-    else exercise.rest = Number(value)
+  function setRest(value: number | undefined) {
+    if (value === undefined) delete exercise.rest
+    else exercise.rest = value
   }
 
-  function setRpe(set: WorkoutSet, value: string) {
-    if (value === '') delete set.rpe
-    else set.rpe = Number(value)
+  function setRpe(index: number | undefined, value: number | undefined) {
+    const set = index === undefined ? undefined : exercise.sets[index]
+    if (!set) return
+    if (value === undefined) delete set.rpe
+    else set.rpe = value
+  }
+
+  function openRpe(index: number) {
+    rpeIndex = index
+    rpeOpen = true
   }
 
   function setField(set: WorkoutSet, field: SetField, text: string) {
@@ -141,41 +167,39 @@
   <header class="flex items-center gap-2 py-2 pr-1 pl-3">
     <div class="min-w-0 flex-1">
       <h3 class="truncate font-semibold text-accent">{lift?.name ?? t('block.unknown')}</h3>
-      {#if lift}
+      {#if live && previousVolume && volume > 0}
+        <!-- Today's volume against last time, so the session's standing is clear. -->
+        <p
+          class={[
+            'flex items-center gap-1 truncate text-xs tabular-nums',
+            volume >= previousVolume ? 'text-success' : 'text-muted',
+          ]}
+        >
+          <Icon name={volume >= previousVolume ? 'trendUp' : 'trendDown'} class="size-3.5" />
+          {t('block.volumeVsLast', {
+            today: formatVolume(volume),
+            last: formatVolume(previousVolume),
+          })}
+        </p>
+      {:else if lift}
         <p class="truncate text-xs text-muted">{t(`muscle.${lift.muscle}`)}</p>
       {/if}
     </div>
-    <!-- Rest after each set of this exercise; a native menu keeps it compact. -->
-    <label
+    <!-- Rest after each set of this exercise; adjustable in its own sheet. -->
+    <button
+      type="button"
       class={[
-        'relative flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium tabular-nums transition-colors hover:bg-tint/10',
+        'flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium tabular-nums transition-colors hover:bg-tint/10',
         exercise.rest === undefined ? 'bg-tint/5 text-muted' : 'bg-accent/12 text-accent',
       ]}
+      aria-label={t('rest.exerciseLabel', { name: lift?.name ?? '' })}
+      onclick={() => (restOpen = true)}
     >
       <Icon name="stopwatch" class="size-3.5" />
       {(exercise.rest ?? library.settings.restDefault) > 0
         ? formatSeconds(exercise.rest ?? library.settings.restDefault)
         : t('rest.off')}
-      <select
-        class="absolute inset-0 cursor-pointer opacity-0"
-        aria-label={t('rest.exerciseLabel', { name: lift?.name ?? '' })}
-        value={exercise.rest === undefined ? '' : String(exercise.rest)}
-        onchange={(e) => setRest(e.currentTarget.value)}
-      >
-        <option value="">
-          {t('rest.default', {
-            time:
-              library.settings.restDefault > 0
-                ? formatSeconds(library.settings.restDefault)
-                : t('rest.off'),
-          })}
-        </option>
-        <option value="0">{t('rest.off')}</option>
-        {#each REST_OPTIONS as seconds (seconds)}
-          <option value={String(seconds)}>{formatSeconds(seconds)}</option>
-        {/each}
-      </select>
-    </label>
+    </button>
     <div class="relative">
       <button
         type="button"
@@ -194,6 +218,13 @@
           class="absolute top-full right-0 z-20 mt-1 flex w-52 flex-col overflow-hidden rounded-xl border border-line bg-surface-2 py-1 text-sm shadow-xl"
           role="menu"
         >
+          {#if lift}
+            <a
+              role="menuitem"
+              class="px-3 py-2 text-left hover:bg-tint/8"
+              href={href({ name: 'lift-stats', id: lift.id })}>{t('block.stats')}</a
+            >
+          {/if}
           {#if exercise.notes === undefined}
             <button
               type="button"
@@ -278,6 +309,15 @@
           ]}"
         >
           {labels[i]}
+          {#if set.done && records[i]?.length}
+            <span
+              class="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-warning text-bg"
+              title={records[i]!.map((k) => t(`record.${k}`)).join(', ')}
+            >
+              <Icon name="trophy" class="size-2.5 stroke-3" />
+              <span class="sr-only">{t('record.new')}</span>
+            </span>
+          {/if}
           <select
             class="absolute inset-0 cursor-pointer opacity-0"
             aria-label={t('set.kindLabel', { n: i + 1 })}
@@ -322,30 +362,21 @@
         {/each}
 
         {#if rpe}
-          <label
+          <button
+            type="button"
             class={[
-              'relative grid h-8 place-items-center rounded-md text-xs font-semibold tabular-nums',
-              set.rpe === undefined
-                ? 'font-normal text-muted/60'
-                : set.done
-                  ? 'text-fg'
-                  : 'bg-tint/6 text-fg',
+              'grid h-8 place-items-center rounded-md text-xs font-semibold tabular-nums',
+              set.rpe === undefined && 'font-normal text-muted/60',
               set.rpe === undefined && !set.done && 'bg-tint/6',
             ]}
+            style:background={set.rpe !== undefined
+              ? `color-mix(in oklab, ${rpeColor(set.rpe)} 22%, transparent)`
+              : undefined}
+            aria-label={t('set.rpeLabel', { n: i + 1 })}
+            onclick={() => openRpe(i)}
           >
             {set.rpe === undefined ? '–' : formatNumber(set.rpe)}
-            <select
-              class="absolute inset-0 cursor-pointer opacity-0"
-              aria-label={t('set.rpeLabel', { n: i + 1 })}
-              value={set.rpe === undefined ? '' : String(set.rpe)}
-              onchange={(e) => setRpe(set, e.currentTarget.value)}
-            >
-              <option value="">{t('set.rpeNone')}</option>
-              {#each RPE_VALUES as value (value)}
-                <option value={String(value)}>{formatNumber(value)}</option>
-              {/each}
-            </select>
-          </label>
+          </button>
         {/if}
 
         {#if live}
@@ -375,3 +406,14 @@
     </button>
   </div>
 </article>
+
+<RestSheet bind:open={restOpen} name={lift?.name ?? ''} value={exercise.rest} onpick={setRest} />
+
+{#if rpe}
+  <RpeSheet
+    bind:open={rpeOpen}
+    n={(rpeIndex ?? 0) + 1}
+    value={rpeIndex === undefined ? undefined : exercise.sets[rpeIndex]?.rpe}
+    onpick={(value) => setRpe(rpeIndex, value)}
+  />
+{/if}

@@ -21,6 +21,8 @@
   let pending = $state<Backup>()
   let message = $state<{ text: string; error?: boolean }>()
   let fileInput: HTMLInputElement | undefined = $state()
+  let hevyInput: HTMLInputElement | undefined = $state()
+  let hevyTemplates = $state(true)
 
   onMount(async () => {
     persisted = await isStoragePersisted()
@@ -71,6 +73,26 @@
     if (pending.habits) await habits.importData(pending.habits, mode)
     message = { text: t('data.imported', counts(pending)) }
     pending = undefined
+  }
+
+  async function importHevy(event: Event) {
+    const file = (event.currentTarget as HTMLInputElement).files?.[0]
+    if (!file) return
+    try {
+      const result = await training.importHevy(await file.text(), hevyTemplates)
+      message = {
+        text: t('data.hevyDone', {
+          workouts: tc('count.workouts', result.workouts),
+          templates: tc('count.templates', result.templates),
+          lifts: tc('count.exercises', result.lifts),
+        }),
+      }
+    } catch (error) {
+      console.error(error)
+      message = { text: t('data.hevyError'), error: true }
+    } finally {
+      if (hevyInput) hevyInput.value = ''
+    }
   }
 
   async function addCatalog() {
@@ -230,6 +252,26 @@
           <p class="mt-2 text-xs text-muted">{t('data.mergeHint')}</p>
         </div>
       {/if}
+    </section>
+
+    <section class="card p-4">
+      <h2 class="font-semibold">{t('data.hevy')}</h2>
+      <p class="mt-1 text-sm text-muted">{t('data.hevyHint')}</p>
+      <label class="mt-3 flex items-center gap-3 text-sm">
+        <input type="checkbox" class="size-5 accent-accent" bind:checked={hevyTemplates} />
+        {t('data.hevyTemplates')}
+      </label>
+      <button type="button" class="mt-3 btn-secondary" onclick={() => hevyInput?.click()}>
+        <Icon name="upload" class="size-4" />
+        {t('data.hevyButton')}
+      </button>
+      <input
+        bind:this={hevyInput}
+        type="file"
+        accept="text/csv,.csv"
+        class="hidden"
+        onchange={importHevy}
+      />
     </section>
 
     <section class="card p-4">

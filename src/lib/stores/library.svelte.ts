@@ -1,4 +1,4 @@
-import { detectLocale, type Locale } from '../i18n/translate'
+import { detectLocale, LOCALES, type Locale } from '../i18n/translate'
 import { createBackup, mergeBy, type Backup } from '../model/backup'
 import { missingCatalogExercises, missingCatalogRoutines, sampleLibrary } from '../model/catalog'
 import { migrateRestAfter } from '../model/plan'
@@ -38,6 +38,7 @@ class Library {
         this.routines = stored.routines.map(migrateRestAfter)
         this.settings = { ...DEFAULT_SETTINGS, ...stored.settings }
         await this.adoptCatalogRepetitions()
+        await this.adoptMorningRoutine()
       } else {
         await this.loadSampleData(detectLocale())
       }
@@ -227,6 +228,37 @@ class Library {
     this.exercises = sortByName(mergeBy(this.exercises, upgraded, (e) => e.id))
     await this.write(async (s) => {
       for (const exercise of upgraded) await s.putExercise(exercise)
+      await s.setFlag(flag)
+    })
+  }
+
+  /**
+   * The sample morning routine got new timings (the state before an update had
+   * changed it). A stored copy with the same exercises in the same order takes
+   * them over once; a routine the user rearranged stays as it is.
+   */
+  private async adoptMorningRoutine() {
+    const flag = 'morning-routine-v2'
+    if (!this.storage || (await this.storage.hasFlag(flag))) return
+    const samples = LOCALES.map((l) => sampleLibrary(l).routines[0]!)
+    const sample = samples[0]!
+    const sequence = (r: Routine) => r.entries.map((e) => e.exerciseId).join(',')
+    const updated = this.routines.flatMap((r) =>
+      samples.some((s) => s.name === r.name) && sequence(r) === sequence(sample)
+        ? [
+            {
+              ...r,
+              prepTime: sample.prepTime,
+              restTime: sample.restTime,
+              entries: structuredClone(sample.entries),
+            },
+          ]
+        : [],
+    )
+    this.routines = mergeBy(this.routines, updated, (r) => r.name)
+    const order = this.routineOrder()
+    await this.write(async (s) => {
+      for (const routine of updated) await s.putRoutine(routine, order)
       await s.setFlag(flag)
     })
   }

@@ -84,6 +84,8 @@ export interface HabitSettings {
   summaryRoutines: boolean
   /** Todo reminders stay until the todo is done. */
   stickyReminders: boolean
+  /** Show the gym bag packing list next to the todos. */
+  gymBag: boolean
 }
 
 export const DEFAULT_HABIT_SETTINGS: HabitSettings = {
@@ -93,4 +95,5 @@ export const DEFAULT_HABIT_SETTINGS: HabitSettings = {
   dailyReminder: '',
   summaryRoutines: true,
   stickyReminders: true,
+  gymBag: true,
 }

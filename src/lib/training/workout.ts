@@ -103,6 +103,25 @@ export function completeSet(
   return { ...filled, done: true, doneAt: now }
 }
 
+/**
+ * The rest last chosen for an exercise: as in the newest workout with it,
+ * else as in a template; undefined uses the default.
+ */
+export function lastRest(
+  history: readonly Workout[],
+  templates: readonly Template[],
+  liftId: string,
+): number | undefined {
+  let newest: { at: number; rest: number | undefined } | undefined
+  for (const workout of history) {
+    if (newest && workout.startedAt <= newest.at) continue
+    const exercise = workout.exercises.find((e) => e.liftId === liftId)
+    if (exercise) newest = { at: workout.startedAt, rest: exercise.rest }
+  }
+  if (newest) return newest.rest
+  return templates.flatMap((t) => t.exercises).find((e) => e.liftId === liftId)?.rest
+}
+
 /** Rest after a set of this exercise, in seconds; 0 means none. */
 export function restFor(exercise: WorkoutExercise, fallback: number): number {
   return exercise.rest ?? fallback

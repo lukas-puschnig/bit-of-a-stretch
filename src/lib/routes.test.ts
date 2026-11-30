@@ -15,6 +15,7 @@ describe('routes', () => {
     { name: 'edit-template' },
     { name: 'edit-template', id: 'x/y' },
     { name: 'lifts' },
+    { name: 'lift-stats', id: 'hevy-face-pull' },
   ]
 
   it.each(routes)('round-trips %o', (route) => {

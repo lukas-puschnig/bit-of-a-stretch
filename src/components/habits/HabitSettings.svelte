@@ -118,6 +118,12 @@
     onchange={(collapseDone) => habits.updateSettings({ collapseDone })}
   />
 
+  <Switch
+    label={t('habits.settings.gymBag')}
+    checked={habits.settings.gymBag}
+    onchange={(gymBag) => habits.updateSettings({ gymBag })}
+  />
+
   {#if habits.habits.length > 1}
     <div class="flex flex-col gap-1">
       <span class="label">{t('habits.settings.order')}</span>

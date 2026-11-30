@@ -4,12 +4,15 @@
   import LiftBrowser from '../../components/training/LiftBrowser.svelte'
   import LiftDialog from '../../components/training/LiftDialog.svelte'
   import { t } from '../../lib/i18n/i18n.svelte'
+  import { href } from '../../lib/router.svelte'
   import { training } from '../../lib/stores/training.svelte'
   import type { Lift } from '../../lib/training/types'
 
   /** The exercise in the dialog: `null` for a new one, `undefined` when closed. */
   let editing = $state<Lift | null>()
   let draftName = $state('')
+  /** Exercises with a history, which have statistics. */
+  const used = $derived(new Set(training.workouts.flatMap((w) => w.exercises.map((e) => e.liftId))))
 
   async function remove(lift: Lift) {
     const count = training.usage(lift.id)
@@ -48,6 +51,15 @@
     }}
   >
     {#snippet actions(lift)}
+      {#if used.has(lift.id)}
+        <a
+          class="icon-btn size-9 text-muted"
+          href={href({ name: 'lift-stats', id: lift.id })}
+          aria-label="{t('block.stats')}: {lift.name}"
+        >
+          <Icon name="chart" class="size-4" />
+        </a>
+      {/if}
       {#if lift.custom}
         <button
           type="button"

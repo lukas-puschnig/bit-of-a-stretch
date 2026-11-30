@@ -8,6 +8,8 @@ Drei Bereiche, unten als Reiter:
 
 - **Habits:** tägliche Routinen mit Schritten, Serien und Wochenleiste, dazu Aufgaben mit
   Schnelleingabe und Erinnerungen. Übernommen aus der früheren App Takt (ohne Fokus-Timer).
+  Dazu eine Packliste für die Gym-Tasche: Aktivitäten des Tages wählen (Push, Pull, Spinning,
+  Klettern, Yoga …), die Liste zeigt, was mit muss; der Rest bleibt ausgegraut stehen.
 - **Dehnen:** Routinen mit Timer, Sprachansage und Übungsbibliothek.
 - **Training:** Workouts mit Sätzen, Gewichten, Vorlagen und Pausen-Timer.
 
@@ -79,7 +81,15 @@ Der zweite Bereich protokolliert Workouts: Übungen mit Sätzen (Gewicht × Wied
 Wiederholungen, Zeit oder Distanz & Zeit, optional RPE), Vorlagen und Verlauf. Jedes leere Feld
 zeigt blass seinen Vorgabewert und übernimmt ihn beim Abhaken: denselben Satz vom letzten Mal, sonst
 den Plan der Vorlage, sonst den Satz darüber. Nach jedem Satz läuft die Pause der Übung (Standard
-in den Einstellungen, pro Übung änderbar); das Signal am Ende ist standardmäßig lautlos. Das laufende Workout wird
+in den Einstellungen, pro Übung frei einstellbar und beim nächsten Mal übernommen); ist sie
+abgelaufen, zählt sie rot ins Negative weiter. Das Signal am Ende ist standardmäßig lautlos. Die
+RPE wird auf einer Skala von 6 bis 10 gewählt.
+
+Statistik nach dem Vorbild von Hevy (`src/lib/training/stats.ts`): Bestwerte pro Satz
+(schwerstes Gewicht, geschätztes 1RM nach Epley, bester Satz), Verlauf jeder Übung als Diagramm,
+nach dem Workout die Einordnung gegenüber früheren Durchgängen derselben Vorlage, dazu das
+Volumen pro Woche. Ein CSV-Export aus Hevy lässt sich unter *Daten & Einstellungen* übernehmen
+(`src/lib/training/hevy.ts`); auf Wunsch werden die Vorlagen an das letzte Workout angepasst. Das laufende Workout wird
 fortlaufend gespeichert und übersteht Neuladen. Logik in `src/lib/training/`, Katalog in
 `src/data/lifts.json` (nicht gespeichert, nur eigene Übungen liegen in IndexedDB).
 

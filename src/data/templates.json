@@ -3,53 +3,52 @@
     "id": "starter-pull",
     "name": "Pull",
     "exercises": [
-      { "liftId": "jefferson-curl", "sets": [[null, 7]] },
+      {
+        "liftId": "jefferson-curl",
+        "sets": [[0, 3]]
+      },
       {
         "liftId": "pull-up",
         "sets": [
           [null, 12],
-          [null, 10],
-          [null, 6]
+          [null, 9],
+          [null, 8]
+        ]
+      },
+      {
+        "liftId": "trap-bar-deadlift",
+        "sets": [
+          [30, 10],
+          [30, 10]
         ]
       },
       {
         "liftId": "reverse-fly",
         "sets": [
-          [20, 15],
-          [30, 12],
-          [30, 12],
-          [25, 10]
+          [30, 15],
+          [35, 15],
+          [40, 12]
         ]
       },
       {
         "liftId": "lat-pulldown",
         "sets": [
-          [40, 12],
-          [45, 8],
-          [40, 8]
+          [35, 15],
+          [35, 10]
         ]
       },
       {
         "liftId": "cable-row",
         "sets": [
-          [35, 12],
-          [35, 10],
+          [40, 10],
           [35, 10]
-        ]
-      },
-      {
-        "liftId": "face-pull",
-        "sets": [
-          [60, 12],
-          [50, 12]
         ]
       },
       {
         "liftId": "biceps-curl",
         "sets": [
-          [5, 12],
-          [5, 12],
-          [5, 12]
+          [7.5, 12],
+          [5, 10]
         ]
       }
     ]
@@ -63,31 +62,31 @@
         "sets": [
           [null, 15],
           [null, 15],
-          [null, 9]
+          [null, 12]
         ]
       },
       {
         "liftId": "chest-press-machine",
         "sets": [
-          [20, 12],
-          [20, 12],
-          [20, 12]
+          [22.5, 15],
+          [22.5, 15],
+          [22.5, 10]
         ]
       },
       {
         "liftId": "shoulder-press-machine",
         "sets": [
-          [15, 15],
-          [20, 12],
-          [20, 8]
+          [20, 10],
+          [20, 10],
+          [20, 12]
         ]
       },
       {
         "liftId": "chest-fly",
         "sets": [
-          [25, 15],
           [27.5, 15],
-          [30, 12]
+          [32.5, 12],
+          [35, 12]
         ]
       },
       {
@@ -102,16 +101,16 @@
         "liftId": "front-raise",
         "sets": [
           [5, 12],
-          [5, 10],
-          [5, 11]
+          [5, 12],
+          [5, 10]
         ]
       },
       {
         "liftId": "triceps-pushdown",
         "sets": [
-          [80, 10],
-          [60, 12],
-          [60, 15]
+          [50, 15],
+          [60, 15],
+          [70, 12]
         ]
       }
     ]
@@ -121,41 +120,26 @@
     "name": "Core",
     "exercises": [
       {
-        "liftId": "crunch-machine",
+        "liftId": "back-extension-machine",
         "sets": [
-          [20, 20],
-          [25, 15],
-          [25, 15]
+          [30, 15],
+          [40, 12]
         ]
       },
       {
-        "liftId": "torso-rotation",
+        "liftId": "crunch-machine",
         "sets": [
-          [20, 15],
           [25, 15],
-          [20, 15]
+          [30, 15],
+          [35, 10]
         ]
       },
       {
         "liftId": "side-bend-machine",
         "sets": [
           [20, 15],
-          [22.5, 15]
-        ]
-      },
-      {
-        "liftId": "jefferson-curl",
-        "sets": [
-          [null, 4],
-          [5, 3]
-        ]
-      },
-      {
-        "liftId": "reverse-fly",
-        "sets": [
-          [null, null],
-          [null, null],
-          [null, null]
+          [25, 15],
+          [30, 15]
         ]
       },
       {
@@ -185,32 +169,33 @@
         "sets": [
           [120, 15],
           [150, 15],
-          [180, 15],
-          [180, 12]
-        ]
+          [180, 15]
+        ],
+        "notes": "lehne 5, abstand 4"
       },
       {
         "liftId": "leg-curl",
         "sets": [
           [25, 15],
-          [30, 15],
+          [30, 12],
           [30, 12]
-        ]
+        ],
+        "notes": "abstand 4, winkel -10"
       },
       {
         "liftId": "calf-raise",
         "sets": [
-          [25, 12],
           [25, 15],
-          [25, 10]
+          [25, 12],
+          [25, 12]
         ]
       },
       {
         "liftId": "hip-adduction",
         "sets": [
-          [20, 18],
-          [25, 15],
-          [25, 18]
+          [25, 18],
+          [27.5, 15],
+          [30, 15]
         ]
       },
       {

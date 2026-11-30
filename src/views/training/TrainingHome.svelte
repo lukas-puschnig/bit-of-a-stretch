@@ -2,6 +2,8 @@
   import Icon from '../../components/Icon.svelte'
   import PageLayout from '../../components/PageLayout.svelte'
   import TrainingSettings from '../../components/training/TrainingSettings.svelte'
+  import TrendChart from '../../components/training/TrendChart.svelte'
+  import { weeklyVolume } from '../../lib/training/stats'
   import { t, tc } from '../../lib/i18n/i18n.svelte'
   import { href } from '../../lib/router.svelte'
   import { training } from '../../lib/stores/training.svelte'
@@ -9,6 +11,7 @@
     beginWorkout,
     formatDate,
     formatVolume,
+    formatVolumeShort,
     relativeDay,
     startOfDay,
     weekDays,
@@ -16,6 +19,7 @@
   import { formatSeconds, liftNames, workoutStats } from '../../lib/training/workout'
 
   const HISTORY_PREVIEW = 8
+  const WEEKS = 12
   let showAll = $state(false)
 
   const days = weekDays()
@@ -40,6 +44,8 @@
       return map
     }, new Map<string, number>()),
   )
+
+  const weekly = $derived(weeklyVolume(training.workouts, WEEKS))
 
   const history = $derived(
     showAll ? training.workouts : training.workouts.slice(0, HISTORY_PREVIEW),
@@ -92,6 +98,27 @@
       </p>
     {/if}
   </section>
+
+  {#if training.workouts.length}
+    <section class="mb-4 card p-4">
+      <h3 class="mb-2 text-xs font-medium tracking-wide text-muted uppercase">
+        {t('stats.weekly')}
+      </h3>
+      <TrendChart
+        kind="bar"
+        height={130}
+        points={weekly.map((w, i) => ({
+          x: w.start,
+          y: w.volume,
+          highlight: i === weekly.length - 1,
+        }))}
+        label={t('stats.weeklyLabel', { count: WEEKS })}
+        format={formatVolume}
+        formatAxis={formatVolumeShort}
+        formatX={(ms) => formatDate(ms, { day: 'numeric', month: 'short' })}
+      />
+    </section>
+  {/if}
 
   {#if !training.active}
     <button

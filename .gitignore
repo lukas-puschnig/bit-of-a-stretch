@@ -26,3 +26,6 @@ dev-dist
 
 # Sync server credentials
 server/config.php
+
+# Private data for one-off imports, never committed
+ext_*/

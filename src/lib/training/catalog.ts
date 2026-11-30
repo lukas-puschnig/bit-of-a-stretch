@@ -21,6 +21,7 @@ export function starterTemplates(): Template[] {
     exercises: template.exercises.map((exercise) => ({
       id: uid(),
       liftId: exercise.liftId,
+      ...('notes' in exercise && exercise.notes && { notes: exercise.notes }),
       sets: exercise.sets.map(([weight, reps]) =>
         newSet({ ...(weight != null && { weight }), ...(reps != null && { reps }) }),
       ),
