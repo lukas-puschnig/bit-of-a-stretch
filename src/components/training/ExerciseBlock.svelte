@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onBack } from '../../lib/backButton'
   import { t } from '../../lib/i18n/i18n.svelte'
   import { href } from '../../lib/router.svelte'
   import { library } from '../../lib/stores/library.svelte'
@@ -69,6 +70,13 @@
   const live = $derived(mode === 'live')
   const rpe = $derived(live && library.settings.showRpe)
   let menuOpen = $state(false)
+  // The back gesture closes the menu or the swiped-open delete zone first.
+  $effect(() => {
+    if (menuOpen) return onBack(() => (menuOpen = false))
+  })
+  $effect(() => {
+    if (swiped) return onBack(() => (swiped = undefined))
+  })
   let restOpen = $state(false)
   /** Index of the set whose RPE is being chosen. */
   let rpeIndex = $state<number>()

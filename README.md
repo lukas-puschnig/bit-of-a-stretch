@@ -45,12 +45,14 @@ Updates installieren sich nur über eine APK mit demselben Schlüssel. Dafür ei
 Schlüssel erzeugen und als Repo-Secrets hinterlegen (*Settings → Secrets and variables → Actions*):
 
 ```sh
-keytool -genkeypair -keystore release.keystore -alias stretch -keyalg RSA -keysize 2048 -validity 36500
+keytool -genkeypair -keystore release.keystore -storetype PKCS12 -alias release -keyalg RSA -keysize 4096 -validity 36500
 base64 -w0 release.keystore   # → ANDROID_KEYSTORE_BASE64
 ```
 
-Dazu `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`stretch`) und `ANDROID_KEY_PASSWORD`.
-Ohne Secrets signiert CI mit einem zwischengespeicherten Debug-Schlüssel.
+Dazu `ANDROID_KEYSTORE_PASSWORD`. Optional: `ANDROID_KEY_ALIAS` (Standard `release`) und
+`ANDROID_KEY_PASSWORD` (Standard: das Keystore-Passwort). Den Keystore gut aufheben: Geht er
+verloren, lässt sich die App nur noch neu installieren. Ohne Secrets signiert CI mit einem
+zwischengespeicherten Debug-Schlüssel; GitHub löscht diesen Cache nach 7 Tagen ohne Build.
 
 Lokal (mit Android Studio bzw. SDK und JDK 21): `npm run build:android`, dann `android/` in
 Android Studio öffnen oder `cd android && ./gradlew assembleRelease`.

@@ -1,22 +1,24 @@
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { Beeper } from '../audio/beeper'
 import type { RestAlert } from './types'
 
 /**
- * End-of-rest signals and the running-workout notification.
+ * The running workout and the end of its rests.
  *
- * In the Android app both are system notifications: the rest one is scheduled
- * with an exact alarm, so it arrives on time even with the app closed or the
- * screen off. Each signal type has its own channel, as Android fixes sound
- * and vibration per channel. In the browser the page signals by itself and
- * shows a notification only when it is in the background.
+ * In the Android app the workout is one persistent notification of the app's
+ * own plugin (WorkoutNotifier.java): during a rest it counts down, also on the
+ * lock screen, with "+30 s" and "Skip"; at the end an exact alarm posts the
+ * signal, so it arrives on time with the app closed or the screen off. Each
+ * signal type has its own channel, as Android fixes sound and vibration per
+ * channel. In the browser the page signals by itself and shows a notification
+ * only when it is in the background.
  */
 
 export const isNative = Capacitor.isNativePlatform()
 
-const WORKOUT_ID = 1
-const REST_ID = 2
+/** Id of the end-of-rest notification of older versions (notification plugin). */
+const OLD_REST_ID = 2
 const VIBRATION = [250, 120, 250]
 
 /** Android channels; ids are permanent, as a channel's sound cannot change later. */
@@ -27,10 +29,35 @@ const REST_CHANNEL: Record<RestAlert, string> = {
   both: 'rest-both',
 }
 
-export interface ChannelNames {
-  workout: string
-  rest: Record<RestAlert, string>
+interface NativeState {
+  /** 0 when no rest runs. */
+  restEndsAt: number
+  /** The rest was changed with the notification's buttons. */
+  changed: boolean
+  /** The app was opened from the notification. */
+  tapped: boolean
 }
+
+interface WorkoutNotificationPlugin {
+  update(options: {
+    title: string
+    body: string
+    startedAt: number
+    restEndsAt: number
+    restChannel: string
+    restTitle: string
+    restBody: string
+    restLabel: string
+    addLabel: string
+    skipLabel: string
+    channelName: string
+  }): Promise<void>
+  clear(): Promise<void>
+  state(): Promise<NativeState>
+  addListener(event: 'rest' | 'tap', listener: () => void): Promise<PluginListenerHandle>
+}
+
+const Native = registerPlugin<WorkoutNotificationPlugin>('WorkoutNotification')
 
 const beeper = new Beeper()
 let restTimer: ReturnType<typeof setTimeout> | undefined
@@ -60,55 +87,50 @@ export async function requestNotifications(): Promise<Permission> {
   return Notification.requestPermission()
 }
 
+export type RestChannelNames = Record<RestAlert, string>
+
 /**
- * Sets up the Android channels and the tap handler once; asks for permission
- * the first time. Resolves to whether notifications may be shown.
+ * Sets up the end-of-rest channels once and asks for permission the first
+ * time. Resolves to whether notifications may be shown.
  */
-function setupNative(names: ChannelNames, onTap: () => void): Promise<boolean> {
+function setupNative(names: RestChannelNames): Promise<boolean> {
   nativeSetup ??= (async () => {
     try {
-      // Habit reminders share the plugin; they have their own handler.
-      await LocalNotifications.addListener(
-        'localNotificationActionPerformed',
-        ({ notification }) => {
-          if (notification.id === WORKOUT_ID || notification.id === REST_ID) onTap()
-        },
-      )
-      await LocalNotifications.createChannel({
-        id: 'workout',
-        name: names.workout,
-        importance: 2,
-        vibration: false,
-      })
       // Low importance stays quiet; the others pop up. Vibration only plays a
       // silent sound, as Android would otherwise use the default sound.
       await LocalNotifications.createChannel({
         id: REST_CHANNEL.silent,
-        name: names.rest.silent,
+        name: names.silent,
         importance: 2,
         vibration: false,
+        visibility: 1,
       })
       await LocalNotifications.createChannel({
         id: REST_CHANNEL.sound,
-        name: names.rest.sound,
+        name: names.sound,
         importance: 4,
         sound: 'rest_chime.wav',
         vibration: false,
+        visibility: 1,
       })
       await LocalNotifications.createChannel({
         id: REST_CHANNEL.vibrate,
-        name: names.rest.vibrate,
+        name: names.vibrate,
         importance: 4,
         sound: 'rest_silent.wav',
         vibration: true,
+        visibility: 1,
       })
       await LocalNotifications.createChannel({
         id: REST_CHANNEL.both,
-        name: names.rest.both,
+        name: names.both,
         importance: 4,
         sound: 'rest_chime.wav',
         vibration: true,
+        visibility: 1,
       })
+      // An end-of-rest signal still planned by an older version.
+      await LocalNotifications.cancel({ notifications: [{ id: OLD_REST_ID }] }).catch(() => {})
       return (await requestNotifications()) === 'granted'
     } catch (error) {
       console.error(error)
@@ -118,6 +140,69 @@ function setupNative(names: ChannelNames, onTap: () => void): Promise<boolean> {
   return nativeSetup
 }
 
+export interface WorkoutNotice {
+  title: string
+  body: string
+  startedAt: number
+  /** End of the running rest, if any. */
+  restEndsAt?: number
+  alert: RestAlert
+  texts: {
+    /** Name of the workout channel in the system settings. */
+    channel: string
+    rest: RestChannelNames
+    /** "Rest", in front of the workout's name during a rest. */
+    resting: string
+    add: string
+    skip: string
+    restTitle: string
+    restBody: string
+  }
+}
+
+/** Android: shows, updates or (without a notice) removes the workout's notification. */
+export async function showWorkoutNative(notice: WorkoutNotice | undefined) {
+  if (!isNative) return
+  if (!notice) {
+    await Native.clear()
+    return
+  }
+  if (!(await setupNative(notice.texts.rest))) return
+  await Native.update({
+    title: notice.title,
+    body: notice.body,
+    startedAt: notice.startedAt,
+    restEndsAt: notice.restEndsAt ?? 0,
+    restChannel: REST_CHANNEL[notice.alert],
+    restTitle: notice.texts.restTitle,
+    restBody: notice.texts.restBody,
+    restLabel: notice.texts.resting,
+    addLabel: notice.texts.add,
+    skipLabel: notice.texts.skip,
+    channelName: notice.texts.channel,
+  })
+}
+
+/**
+ * Android: what happened in the notification while the app was not looking.
+ * Reading it hands a rest changed there back to the app.
+ */
+export async function nativeState(): Promise<NativeState | undefined> {
+  if (!isNative) return undefined
+  try {
+    return await Native.state()
+  } catch {
+    return undefined
+  }
+}
+
+/** Android: `onrest` after "+30 s" or "Skip" in the notification, `ontap` when it is tapped. */
+export function listenNative(onrest: () => void, ontap: () => void) {
+  if (!isNative) return
+  void Native.addListener('rest', onrest)
+  void Native.addListener('tap', ontap)
+}
+
 export interface RestNotice {
   endsAt: number
   alert: RestAlert
@@ -125,47 +210,13 @@ export interface RestNotice {
   body: string
 }
 
-export interface Notifier {
-  names: ChannelNames
-  onTap: () => void
-}
-
-/** Schedules the end-of-rest signal; replaces any earlier one. */
-export async function scheduleRest(notice: RestNotice, notifier: Notifier) {
-  await cancelRest()
-  const delay = notice.endsAt - Date.now()
-  if (delay <= 0) return
-
-  if (isNative) {
-    if (!(await setupNative(notifier.names, notifier.onTap))) return
-    await LocalNotifications.schedule({
-      notifications: [
-        {
-          id: REST_ID,
-          title: notice.title,
-          body: notice.body,
-          channelId: REST_CHANNEL[notice.alert],
-          schedule: { at: new Date(notice.endsAt), allowWhileIdle: true },
-          autoCancel: true,
-          extra: { route: 'workout' },
-        },
-      ],
-    })
-    return
-  }
-
-  restTimer = setTimeout(() => void signalInBrowser(notice), delay)
-}
-
-export async function cancelRest() {
+/** Browser: signals the end of the rest; replaces any earlier one. */
+export function scheduleRestInBrowser(notice: RestNotice | undefined) {
   clearTimeout(restTimer)
   restTimer = undefined
-  if (isNative && nativeSetup) {
-    await LocalNotifications.cancel({ notifications: [{ id: REST_ID }] })
-    await LocalNotifications.removeDeliveredNotifications({
-      notifications: [{ id: REST_ID, title: '', body: '' }],
-    })
-  }
+  if (!notice) return
+  const delay = notice.endsAt - Date.now()
+  if (delay > 0) restTimer = setTimeout(() => void signalInBrowser(notice), delay)
 }
 
 async function signalInBrowser({ alert, title, body }: RestNotice) {
@@ -187,37 +238,4 @@ async function signalInBrowser({ alert, title, body }: RestNotice) {
   }
   if (registration) await registration.showNotification(title, options)
   else new Notification(title, options)
-}
-
-export interface WorkoutNotice {
-  title: string
-  body: string
-}
-
-/** Android: a quiet, persistent notification while a workout runs; tapping it opens the workout. */
-export async function showWorkout(notice: WorkoutNotice | undefined, notifier: Notifier) {
-  if (!isNative) return
-  if (!notice) {
-    if (!nativeSetup) return
-    await LocalNotifications.cancel({ notifications: [{ id: WORKOUT_ID }] })
-    await LocalNotifications.removeDeliveredNotifications({
-      notifications: [{ id: WORKOUT_ID, title: '', body: '' }],
-    })
-    return
-  }
-  if (!(await setupNative(notifier.names, notifier.onTap))) return
-  await LocalNotifications.schedule({
-    notifications: [
-      {
-        id: WORKOUT_ID,
-        title: notice.title,
-        body: notice.body,
-        channelId: 'workout',
-        ongoing: true,
-        autoCancel: false,
-        isExactNotification: false,
-        extra: { route: 'workout' },
-      },
-    ],
-  })
 }

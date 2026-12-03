@@ -66,7 +66,12 @@ jobs:
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           echo "ANDROID_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-      # Without secrets the build is debug-signed; keeping that key lets updates install.
+      # Without secrets the build is debug-signed. That key only lives in the cache, which
+      # GitHub drops after 7 days without a build; then the next APK no longer installs as an
+      # update. A release key in the secrets is permanent.
+      - name: Warn about the missing release key
+        if: env.HAS_KEY != 'true'
+        run: echo "::warning::No ANDROID_KEYSTORE_BASE64 secret, the APK is debug-signed and may not install as an update."
       - name: Keep the debug key between builds
         if: env.HAS_KEY != 'true'
         uses: actions/cache@v4
@@ -77,8 +82,9 @@ jobs:
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # Optional: the alias defaults to "release", the key password to the keystore's.
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'release' }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon \

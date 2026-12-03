@@ -9,6 +9,8 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         // Local plugin: keeps only the newest of repeated habit reminders.
         registerPlugin(NotificationCleanupPlugin.class);
+        // Local plugin: the running workout's notification with the rest countdown.
+        registerPlugin(WorkoutNotificationPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

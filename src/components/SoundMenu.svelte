@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Announcer } from '../lib/audio/speech'
+  import { onBack } from '../lib/backButton'
   import { t } from '../lib/i18n/i18n.svelte'
   import { library } from '../lib/stores/library.svelte'
   import Icon from './Icon.svelte'
@@ -14,6 +15,9 @@
 
   let open = $state(false)
   let root: HTMLDivElement | undefined = $state()
+  $effect(() => {
+    if (open) return onBack(() => (open = false))
+  })
 
   const anySound = $derived(
     library.settings.audioEnabled || (library.settings.voiceEnabled && Announcer.supported),
