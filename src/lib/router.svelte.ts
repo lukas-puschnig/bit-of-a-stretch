@@ -1,4 +1,4 @@
-import { href, parseHash, type Route } from './routes'
+import { backTarget, href, parseHash, type Route } from './routes'
 
 export { href, type Route }
 
@@ -7,6 +7,8 @@ export type LeaveGuard = () => boolean
 
 class Router {
   route = $state<Route>(parseHash(location.hash))
+  /** The page before the current one, for pages reached from several places. */
+  previous: Route | undefined
   private guard: LeaveGuard | undefined
 
   constructor() {
@@ -18,6 +20,7 @@ class Router {
         return
       }
       this.guard = undefined
+      this.previous = this.route
       this.route = next
     })
   }
@@ -29,6 +32,14 @@ class Router {
     } else {
       location.hash = href(route)
     }
+  }
+
+  /** Goes one level up; false on a section overview, where there is nothing above. */
+  back(): boolean {
+    const target = backTarget(this.route, this.previous)
+    if (!target) return false
+    this.go(target)
+    return true
   }
 
   /** Asks `guard` before any navigation away from the current page; returns the cleanup. */

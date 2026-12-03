@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { bagList, readBag, toggleActivity, togglePacked, type Activity } from './gymbag'
+import {
+  bagList,
+  GYM_BAG_ID,
+  readBag,
+  setActivities,
+  setOff,
+  suggestActivities,
+  toggleActivity,
+  togglePacked,
+  type Activity,
+} from './gymbag'
 
 const needed = (...activities: Activity[]) =>
-  bagList({ activities: new Set(activities), packed: new Set() })
+  bagList({ activities: new Set(activities), packed: new Set(), off: false })
     .items.filter((i) => i.isNeeded)
     .map((i) => i.id)
 
@@ -22,7 +32,7 @@ describe('gym bag', () => {
     expect(needed('spinning')).toEqual(['towel', 'shake', 'shoes', 'outfit', 'bike', 'bottle'])
   })
 
-  it('needs climbing gear and belay shoes for climbing', () => {
+  it('needs climbing gear for climbing; the indoor shoes do for belaying', () => {
     expect(needed('climbing', 'pull')).toEqual([
       'towel',
       'shake',
@@ -30,7 +40,6 @@ describe('gym bag', () => {
       'outfit',
       'gloves',
       'climbingGear',
-      'belayShoes',
     ])
   })
 
@@ -50,5 +59,25 @@ describe('gym bag', () => {
     for (const id of ['shake', 'aquaShoes', 'outfitLong']) log = togglePacked(log, id)
     expect(log.complete).toBe(true)
     expect(toggleActivity(log, 'yoga').done).not.toContain('a:yoga')
+  })
+
+  it('marks a day without gym as done, and an activity undoes that', () => {
+    let log = setOff(toggleActivity(undefined, 'push'), true)
+    expect(log).toEqual({ done: ['off'], complete: true })
+    expect(readBag(log)).toMatchObject({ off: true, activities: new Set() })
+    log = toggleActivity(log, 'legs')
+    expect(readBag(log).off).toBe(false)
+    expect(log.done).toEqual(['a:legs'])
+    expect(setOff(log, false).done).toEqual([])
+  })
+
+  it('suggests the choice of the same weekday in the last weeks', () => {
+    const logs = {
+      '2026-11-23': { [GYM_BAG_ID]: setActivities(undefined, ['spinning', 'push']) },
+      '2026-11-30': { [GYM_BAG_ID]: setOff(undefined, true) },
+    }
+    // Monday the 30th had no gym, so the Monday before counts.
+    expect(suggestActivities(logs, '2026-12-07')).toEqual(['push', 'spinning'])
+    expect(suggestActivities(logs, '2026-12-08')).toEqual([])
   })
 })

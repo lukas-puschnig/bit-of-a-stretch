@@ -39,6 +39,37 @@ export function parseHash(hash: string): Route {
   return { name: 'home' }
 }
 
+/** The start pages of the three sections, reached through the tab bar. */
+export const TAB_ROUTES: readonly Route['name'][] = ['habits', 'home', 'training']
+
+/**
+ * Where "back" (Android's back gesture) leads: from a page within a section to
+ * the section's overview; undefined on an overview, where back leaves the app.
+ * Pages reached from several places (exercise stats, data) return to where the
+ * user came from.
+ */
+export function backTarget(route: Route, previous?: Route): Route | undefined {
+  switch (route.name) {
+    case 'habits':
+    case 'home':
+    case 'training':
+      return undefined
+    case 'play':
+    case 'edit-routine':
+    case 'exercises':
+      return { name: 'home' }
+    case 'workout':
+    case 'workout-detail':
+    case 'edit-template':
+    case 'lifts':
+      return { name: 'training' }
+    case 'lift-stats':
+      return previous && previous.name !== 'lift-stats' ? previous : { name: 'lifts' }
+    case 'data':
+      return previous && TAB_ROUTES.includes(previous.name) ? previous : { name: 'habits' }
+  }
+}
+
 export function href(route: Route): string {
   const enc = encodeURIComponent
   switch (route.name) {

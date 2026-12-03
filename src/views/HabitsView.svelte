@@ -7,6 +7,7 @@
   import Icon from '../components/Icon.svelte'
   import PageLayout from '../components/PageLayout.svelte'
   import { addDays, formatLongDate } from '../lib/habits/date'
+  import { GYM_BAG_ID } from '../lib/habits/gymbag'
   import { isDue } from '../lib/habits/schedule'
   import type { Habit } from '../lib/habits/types'
   import { i18n, t } from '../lib/i18n/i18n.svelte'
@@ -57,7 +58,8 @@
 
     <TodoSection {day} />
 
-    {#if habits.settings.gymBag}
+    <!-- Past days only show the bag if something was packed; nothing to plan there. -->
+    {#if habits.settings.gymBag && (day >= habits.today || habits.logFor(GYM_BAG_ID, day))}
       <GymBagCard {day} />
     {/if}
 

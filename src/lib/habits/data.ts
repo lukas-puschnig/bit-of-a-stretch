@@ -134,6 +134,9 @@ export function parseHabitSettings(value: unknown): HabitSettings {
     summaryRoutines: typeof s.summaryRoutines === 'boolean' ? s.summaryRoutines : d.summaryRoutines,
     stickyReminders: typeof s.stickyReminders === 'boolean' ? s.stickyReminders : d.stickyReminders,
     gymBag: typeof s.gymBag === 'boolean' ? s.gymBag : d.gymBag,
+    gymDays: Array.isArray(s.gymDays)
+      ? [...new Set(s.gymDays.filter(isWeekday))].sort()
+      : [...d.gymDays],
   }
 }
 

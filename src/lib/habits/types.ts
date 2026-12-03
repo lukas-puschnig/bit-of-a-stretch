@@ -86,6 +86,8 @@ export interface HabitSettings {
   stickyReminders: boolean
   /** Show the gym bag packing list next to the todos. */
   gymBag: boolean
+  /** Weekdays with gym; on the others the gym bag starts folded as a day without gym. */
+  gymDays: Weekday[]
 }
 
 export const DEFAULT_HABIT_SETTINGS: HabitSettings = {
@@ -96,4 +98,5 @@ export const DEFAULT_HABIT_SETTINGS: HabitSettings = {
   summaryRoutines: true,
   stickyReminders: true,
   gymBag: true,
+  gymDays: [1, 2, 3, 4, 5, 6, 7],
 }

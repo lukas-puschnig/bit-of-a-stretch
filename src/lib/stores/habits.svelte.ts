@@ -2,7 +2,14 @@ import { moveItem } from '../actions/sortable'
 import { mergeBy } from '../model/backup'
 import type { HabitData } from '../habits/data'
 import { logicalToday, type DateKey } from '../habits/date'
-import { GYM_BAG_ID, toggleActivity, togglePacked, type Activity } from '../habits/gymbag'
+import {
+  GYM_BAG_ID,
+  setActivities,
+  setOff,
+  toggleActivity,
+  togglePacked,
+  type Activity,
+} from '../habits/gymbag'
 import { setAll, toggleItem } from '../habits/schedule'
 import { remindKey, remindKeyAt } from '../habits/todos'
 import {
@@ -132,6 +139,14 @@ class Habits {
 
   toggleGymItem(day: DateKey, itemId: string) {
     return this.writeLog(GYM_BAG_ID, day, togglePacked(this.logFor(GYM_BAG_ID, day), itemId))
+  }
+
+  setGymActivities(day: DateKey, activities: readonly Activity[]) {
+    return this.writeLog(GYM_BAG_ID, day, setActivities(this.logFor(GYM_BAG_ID, day), activities))
+  }
+
+  setGymOff(day: DateKey, off: boolean) {
+    return this.writeLog(GYM_BAG_ID, day, setOff(this.logFor(GYM_BAG_ID, day), off))
   }
 
   // ── Managing habits ──────────────────────────────────────────────────────

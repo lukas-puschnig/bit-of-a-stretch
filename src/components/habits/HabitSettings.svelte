@@ -18,6 +18,7 @@
   import Icon from '../Icon.svelte'
   import Switch from '../Switch.svelte'
   import Segmented from '../ui/Segmented.svelte'
+  import WeekdayPicker from '../ui/WeekdayPicker.svelte'
 
   let perm = $state<PermissionState>({ notifications: true, exact: true })
   let message = $state<{ text: string; error?: boolean }>()
@@ -123,6 +124,20 @@
     checked={habits.settings.gymBag}
     onchange={(gymBag) => habits.updateSettings({ gymBag })}
   />
+
+  {#if habits.settings.gymBag}
+    <div class="flex flex-col gap-2">
+      <span>
+        <span class="block">{t('habits.settings.gymDays')}</span>
+        <span class="block text-xs text-muted">{t('habits.settings.gymDaysHint')}</span>
+      </span>
+      <WeekdayPicker
+        bind:value={() => habits.settings.gymDays, (gymDays) => habits.updateSettings({ gymDays })}
+        weekStart={habits.settings.weekStart}
+        size="sm"
+      />
+    </div>
+  {/if}
 
   {#if habits.habits.length > 1}
     <div class="flex flex-col gap-1">

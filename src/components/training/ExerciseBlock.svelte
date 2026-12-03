@@ -27,6 +27,7 @@
   import Icon from '../Icon.svelte'
   import RestSheet from './RestSheet.svelte'
   import RpeSheet, { rpeColor } from './RpeSheet.svelte'
+  import SwipeRow from './SwipeRow.svelte'
 
   interface Props {
     exercise: WorkoutExercise
@@ -100,10 +101,11 @@
   // Grid columns: set, previous, one per field, RPE, then the check-off.
   const columns = $derived(
     [
-      '2rem minmax(0,1fr)',
-      ...fields.map(() => 'minmax(3.25rem,4.5rem)'),
-      rpe && '2.5rem',
-      live && '2.5rem',
+      // The inputs stay narrow; the previous values get the rest of the row.
+      '1.75rem minmax(0,1fr)',
+      ...fields.map(() => '3.25rem'),
+      rpe && '2.25rem',
+      live && '2.25rem',
     ]
       .filter(Boolean)
       .join(' '),
@@ -116,9 +118,19 @@
 
   function setRpe(index: number | undefined, value: number | undefined) {
     const set = index === undefined ? undefined : exercise.sets[index]
-    if (!set) return
+    if (!set || index === undefined) return
     if (value === undefined) delete set.rpe
     else set.rpe = value
+    // Rating a set means it is done: check it off, which also starts the rest.
+    if (value !== undefined && live && !set.done) toggleDone(index)
+  }
+
+  /** The set row swiped open to show its delete zone. */
+  let swiped = $state<{ id: string; side: -1 | 1 }>()
+
+  function removeSet(index: number) {
+    swiped = undefined
+    exercise.sets.splice(index, 1)
   }
 
   function openRpe(index: number) {
@@ -133,7 +145,7 @@
   }
 
   function setKind(index: number, value: string) {
-    if (value === 'remove') exercise.sets.splice(index, 1)
+    if (value === 'remove') removeSet(index)
     else exercise.sets[index]!.kind = value as SetKind
   }
 
@@ -280,7 +292,7 @@
 
   <div class="px-1.5 pb-1.5 text-sm">
     <div
-      class="grid items-center gap-1.5 px-1.5 pb-1 text-[11px] font-medium tracking-wide text-muted uppercase"
+      class="grid items-center gap-1 px-1.5 pb-1 text-[11px] font-medium tracking-wide text-muted uppercase"
       style:grid-template-columns={columns}
     >
       <span class="text-center">{t('set.header')}</span>
@@ -295,105 +307,124 @@
 
     {#each exercise.sets as set, i (set.id)}
       {@const prev = previous[i]}
-      <div
-        class={[
-          'grid items-center gap-1.5 rounded-lg px-1.5 py-1 transition-colors',
-          set.done && 'bg-success/12',
-        ]}
-        style:grid-template-columns={columns}
+      <!-- Swipe sideways to show a red delete zone, then tap it, as in Hevy. -->
+      <SwipeRow
+        open={swiped?.id === set.id ? swiped.side : 0}
+        onopen={(side) => (swiped = side ? { id: set.id, side } : undefined)}
+        ondelete={() => removeSet(i)}
+        label={t('set.deleteLabel', { n: i + 1 })}
       >
-        <!-- The badge opens a native menu: set type, or delete. -->
-        <label
-          class="relative grid h-8 place-items-center rounded-md font-semibold tabular-nums hover:bg-tint/8 {KIND_COLOR[
-            set.kind
-          ]}"
+        <div
+          class={[
+            'grid items-center gap-1 px-1.5 py-1 transition-colors',
+            set.done && 'bg-success/12',
+          ]}
+          style:grid-template-columns={columns}
         >
-          {labels[i]}
-          {#if set.done && records[i]?.length}
-            <span
-              class="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-warning text-bg"
-              title={records[i]!.map((k) => t(`record.${k}`)).join(', ')}
+          <!-- The badge opens a native menu: set type, or delete. -->
+          <label
+            class="relative grid h-8 place-items-center rounded-md font-semibold tabular-nums hover:bg-tint/8 {KIND_COLOR[
+              set.kind
+            ]}"
+          >
+            {labels[i]}
+            {#if set.done && records[i]?.length}
+              <span
+                class="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-warning text-bg"
+                title={records[i]!.map((k) => t(`record.${k}`)).join(', ')}
+              >
+                <Icon name="trophy" class="size-2.5 stroke-3" />
+                <span class="sr-only">{t('record.new')}</span>
+              </span>
+            {/if}
+            <select
+              class="absolute inset-0 cursor-pointer opacity-0"
+              aria-label={t('set.kindLabel', { n: i + 1 })}
+              value={set.kind}
+              onchange={(e) => setKind(i, e.currentTarget.value)}
             >
-              <Icon name="trophy" class="size-2.5 stroke-3" />
-              <span class="sr-only">{t('record.new')}</span>
-            </span>
+              {#each SET_KINDS as kind (kind)}
+                <option value={kind}>{t(`set.kind.${kind}`)}</option>
+              {/each}
+              <option value="remove">{t('set.remove')}</option>
+            </select>
+          </label>
+
+          {#if prev}
+            {@const parts =
+              tracking === 'weightReps' && prev.weight !== undefined && prev.reps !== undefined
+                ? [`${formatNumber(prev.weight)} kg`, `× ${prev.reps}`]
+                : [formatSet({ ...prev, rpe: undefined }, tracking) || '–']}
+            <!-- Weight × reps, then "@ RPE"; wraps onto a second line rather than being cut off. -->
+            <button
+              type="button"
+              class="flex min-w-0 flex-wrap items-baseline gap-x-1 rounded-md py-0.5 text-left text-xs leading-tight text-muted tabular-nums hover:text-fg"
+              aria-label={t('set.usePrevious', { value: formatSet(prev, tracking) })}
+              onclick={() => usePrevious(set, prev)}
+            >
+              {#each parts as part, k (k)}<span class="whitespace-nowrap">{part}</span>{/each}
+              {#if prev.rpe !== undefined}
+                <span class="whitespace-nowrap" style:color={rpeColor(prev.rpe)}
+                  >@&nbsp;{formatNumber(prev.rpe)}</span
+                >
+              {/if}
+            </button>
+          {:else}
+            <span class="text-xs text-muted/60">–</span>
           {/if}
-          <select
-            class="absolute inset-0 cursor-pointer opacity-0"
-            aria-label={t('set.kindLabel', { n: i + 1 })}
-            value={set.kind}
-            onchange={(e) => setKind(i, e.currentTarget.value)}
-          >
-            {#each SET_KINDS as kind (kind)}
-              <option value={kind}>{t(`set.kind.${kind}`)}</option>
-            {/each}
-            <option value="remove">{t('set.remove')}</option>
-          </select>
-        </label>
 
-        {#if prev}
-          {@const text = formatSet(prev, tracking)}
-          <button
-            type="button"
-            class="truncate rounded-md py-1.5 text-left text-xs text-muted tabular-nums hover:text-fg"
-            aria-label={t('set.usePrevious', { value: text })}
-            onclick={() => usePrevious(set, prev)}>{text}</button
-          >
-        {:else}
-          <span class="text-xs text-muted/60">–</span>
-        {/if}
+          {#each fields as field (field)}
+            <input
+              class={[
+                'h-8 w-full min-w-0 rounded-md text-center font-semibold tabular-nums placeholder:font-normal placeholder:text-muted/60 focus:bg-surface-2 focus:ring-2 focus:ring-accent focus:outline-none',
+                set.done ? 'bg-transparent' : 'bg-tint/6',
+              ]}
+              type="text"
+              inputmode={field === 'reps' ? 'numeric' : field === 'duration' ? 'text' : 'decimal'}
+              enterkeyhint="next"
+              autocomplete="off"
+              aria-label="{t(`field.${field}`)} {i + 1}"
+              placeholder={fieldText(field, defaults[i]?.[field])}
+              value={fieldText(field, set[field])}
+              onchange={(e) => setField(set, field, e.currentTarget.value)}
+              onfocus={(e) => e.currentTarget.select()}
+            />
+          {/each}
 
-        {#each fields as field (field)}
-          <input
-            class={[
-              'h-8 w-full min-w-0 rounded-md text-center font-semibold tabular-nums placeholder:font-normal placeholder:text-muted/60 focus:bg-surface-2 focus:ring-2 focus:ring-accent focus:outline-none',
-              set.done ? 'bg-transparent' : 'bg-tint/6',
-            ]}
-            type="text"
-            inputmode={field === 'reps' ? 'numeric' : field === 'duration' ? 'text' : 'decimal'}
-            enterkeyhint="next"
-            autocomplete="off"
-            aria-label="{t(`field.${field}`)} {i + 1}"
-            placeholder={fieldText(field, defaults[i]?.[field])}
-            value={fieldText(field, set[field])}
-            onchange={(e) => setField(set, field, e.currentTarget.value)}
-            onfocus={(e) => e.currentTarget.select()}
-          />
-        {/each}
+          {#if rpe}
+            <button
+              type="button"
+              class={[
+                'grid h-8 place-items-center rounded-md text-xs font-semibold tabular-nums',
+                set.rpe === undefined && 'font-normal text-muted/60',
+                set.rpe === undefined && !set.done && 'bg-tint/6',
+              ]}
+              style:background={set.rpe !== undefined
+                ? `color-mix(in oklab, ${rpeColor(set.rpe)} 22%, transparent)`
+                : undefined}
+              aria-label={t('set.rpeLabel', { n: i + 1 })}
+              onclick={() => openRpe(i)}
+            >
+              {set.rpe === undefined ? '–' : formatNumber(set.rpe)}
+            </button>
+          {/if}
 
-        {#if rpe}
-          <button
-            type="button"
-            class={[
-              'grid h-8 place-items-center rounded-md text-xs font-semibold tabular-nums',
-              set.rpe === undefined && 'font-normal text-muted/60',
-              set.rpe === undefined && !set.done && 'bg-tint/6',
-            ]}
-            style:background={set.rpe !== undefined
-              ? `color-mix(in oklab, ${rpeColor(set.rpe)} 22%, transparent)`
-              : undefined}
-            aria-label={t('set.rpeLabel', { n: i + 1 })}
-            onclick={() => openRpe(i)}
-          >
-            {set.rpe === undefined ? '–' : formatNumber(set.rpe)}
-          </button>
-        {/if}
-
-        {#if live}
-          <button
-            type="button"
-            class={[
-              'grid size-8 place-items-center justify-self-center rounded-md transition-colors',
-              set.done ? 'bg-success text-bg' : 'bg-tint/8 text-muted hover:text-fg',
-            ]}
-            aria-label={t('set.done', { n: i + 1 })}
-            aria-pressed={set.done}
-            onclick={() => toggleDone(i)}
-          >
-            <Icon name="check" class="size-4 stroke-3" />
-          </button>
-        {/if}
-      </div>
+          {#if live}
+            <button
+              type="button"
+              class={[
+                'grid size-8 place-items-center justify-self-center rounded-md transition-colors',
+                set.done ? 'bg-success text-bg' : 'bg-tint/8 text-muted hover:text-fg',
+              ]}
+              aria-label={t('set.done', { n: i + 1 })}
+              aria-pressed={set.done}
+              onclick={() => toggleDone(i)}
+            >
+              <Icon name="check" class="size-4 stroke-3" />
+            </button>
+          {/if}
+        </div>
+      </SwipeRow>
     {/each}
 
     <button
