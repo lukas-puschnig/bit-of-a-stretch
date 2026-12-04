@@ -140,6 +140,17 @@ describe('Storage sync bookkeeping', () => {
     expect(await storage.pendingCount()).toBe(0)
   })
 
+  it('fills in habit settings that an older app version synced without newer fields', async () => {
+    await open()
+    await storage.applyRemote(
+      [{ c: 'meta', id: 'habitSettings', t: 5, data: { dayStartHour: 3, gymBag: true } }],
+      1,
+    )
+    const { settings } = await storage.loadHabits()
+    expect(settings.dayStartHour).toBe(3)
+    expect(settings.gymDays).toEqual([1, 2, 3, 4, 5, 6, 7])
+  })
+
   it('queues everything for a first sync and clears it to take over the server', async () => {
     await open()
     await storage.replaceAll([exercise], [routine('A')], DEFAULT_SETTINGS)

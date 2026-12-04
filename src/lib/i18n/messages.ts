@@ -1,6 +1,9 @@
 /** German is the reference; English must provide every key (enforced by the type). */
 export const de = {
   'app.loading': 'Lädt …',
+  'app.error': 'Da ist etwas schiefgelaufen.',
+  'app.errorReload': 'Neu laden',
+  'app.errorData': 'Daten & Einstellungen',
 
   'common.back': 'Zurück',
   'common.new': 'Neu',
@@ -714,6 +717,9 @@ export type MessageKey = keyof typeof de
 
 export const en: Record<MessageKey, string> = {
   'app.loading': 'Loading …',
+  'app.error': 'Something went wrong.',
+  'app.errorReload': 'Reload',
+  'app.errorData': 'Data & settings',
 
   'common.back': 'Back',
   'common.new': 'New',

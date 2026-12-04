@@ -5,7 +5,7 @@ import {
   type IDBPTransaction,
   type StoreNames,
 } from 'idb'
-import type { HabitData } from '../habits/data'
+import { parseHabitData, type HabitData } from '../habits/data'
 import type { DateKey } from '../habits/date'
 import type { Habit, HabitLog, HabitSettings, Todo } from '../habits/types'
 import type { Exercise, Routine, Settings } from '../model/types'
@@ -377,13 +377,15 @@ export class Storage {
     for (const { day, habitId, done, complete } of logs) {
       ;(dayLogs[day] ??= {})[habitId] = { done, complete }
     }
-    return {
+    // Records can come from another device's older or newer app version via
+    // sync: read them leniently, with defaults for missing fields.
+    const data = parseHabitData({
       habits: habits.sort((a, b) => (rank.get(a.id) ?? Infinity) - (rank.get(b.id) ?? Infinity)),
       logs: dayLogs,
       todos,
-      settings: settings as HabitSettings,
-      settingsStored: settings !== undefined,
-    }
+      settings,
+    })!
+    return { ...data, settingsStored: settings !== undefined }
   }
 
   async putHabit(habit: Habit, order: string[]): Promise<void> {

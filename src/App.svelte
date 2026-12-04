@@ -31,50 +31,77 @@
   })
 </script>
 
-{#if !library.ready || !training.ready || !habits.ready}
-  <div class="grid h-dvh place-items-center text-muted">{t('app.loading')}</div>
-{:else if route.name === 'play'}
-  {@const routine = library.routine(route.routine)}
-  {#if routine}
-    <!-- Keyed by name: a sync that reloads the routines must not restart a running timer. -->
+<svelte:boundary onerror={(error) => console.error(error)}>
+  {#if !library.ready || !training.ready || !habits.ready}
+    <div class="grid h-dvh place-items-center text-muted">{t('app.loading')}</div>
+  {:else if route.name === 'play'}
+    {@const routine = library.routine(route.routine)}
+    {#if routine}
+      <!-- Keyed by name: a sync that reloads the routines must not restart a running timer. -->
+      {#key route.routine}
+        <PlayerView {routine} />
+      {/key}
+    {:else}
+      <HomeView />
+    {/if}
+  {:else if route.name === 'edit-routine'}
     {#key route.routine}
-      <PlayerView {routine} />
+      <RoutineEditor original={route.routine ? library.routine(route.routine) : undefined} />
     {/key}
+  {:else if route.name === 'exercises'}
+    <ExerciseLibrary />
+  {:else if route.name === 'data'}
+    <DataView />
+  {:else if route.name === 'workout' && training.active}
+    {#key training.active.id}
+      <WorkoutView />
+    {/key}
+  {:else if route.name === 'workout-detail' && training.workout(route.id)}
+    {#key route.id}
+      <WorkoutDetail workout={training.workout(route.id)!} />
+    {/key}
+  {:else if route.name === 'edit-template'}
+    {#key route.id}
+      <TemplateEditor original={route.id ? training.template(route.id) : undefined} />
+    {/key}
+  {:else if route.name === 'habits'}
+    <HabitsView />
+  {:else if route.name === 'lift-stats' && training.liftById.get(route.id)}
+    {#key route.id}
+      <LiftStats lift={training.liftById.get(route.id)!} />
+    {/key}
+  {:else if route.name === 'lifts' || route.name === 'lift-stats'}
+    <LiftLibrary />
+  {:else if route.name === 'training' || route.name === 'workout' || route.name === 'workout-detail'}
+    <TrainingHome />
   {:else}
     <HomeView />
   {/if}
-{:else if route.name === 'edit-routine'}
-  {#key route.routine}
-    <RoutineEditor original={route.routine ? library.routine(route.routine) : undefined} />
-  {/key}
-{:else if route.name === 'exercises'}
-  <ExerciseLibrary />
-{:else if route.name === 'data'}
-  <DataView />
-{:else if route.name === 'workout' && training.active}
-  {#key training.active.id}
-    <WorkoutView />
-  {/key}
-{:else if route.name === 'workout-detail' && training.workout(route.id)}
-  {#key route.id}
-    <WorkoutDetail workout={training.workout(route.id)!} />
-  {/key}
-{:else if route.name === 'edit-template'}
-  {#key route.id}
-    <TemplateEditor original={route.id ? training.template(route.id) : undefined} />
-  {/key}
-{:else if route.name === 'habits'}
-  <HabitsView />
-{:else if route.name === 'lift-stats' && training.liftById.get(route.id)}
-  {#key route.id}
-    <LiftStats lift={training.liftById.get(route.id)!} />
-  {/key}
-{:else if route.name === 'lifts' || route.name === 'lift-stats'}
-  <LiftLibrary />
-{:else if route.name === 'training' || route.name === 'workout' || route.name === 'workout-detail'}
-  <TrainingHome />
-{:else}
-  <HomeView />
-{/if}
+
+  <!-- A view that crashes shows this instead of leaving a dead screen behind. -->
+  {#snippet failed(error, reset)}
+    <div class="grid h-dvh place-items-center p-6 text-center">
+      <div class="flex max-w-sm flex-col items-center gap-3">
+        <p class="font-semibold">{t('app.error')}</p>
+        <p class="text-sm wrap-break-word text-muted">
+          {error instanceof Error ? error.message : String(error)}
+        </p>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button type="button" class="btn-primary" onclick={() => location.reload()}
+            >{t('app.errorReload')}</button
+          >
+          <button
+            type="button"
+            class="btn-secondary"
+            onclick={() => {
+              router.go({ name: 'data' })
+              reset()
+            }}>{t('app.errorData')}</button
+          >
+        </div>
+      </div>
+    </div>
+  {/snippet}
+</svelte:boundary>
 
 <Menu />
