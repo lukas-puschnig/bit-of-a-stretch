@@ -10,6 +10,7 @@
   import { parseBackup, type Backup } from '../lib/model/backup'
   import { THEME_PREFERENCES, TIMING } from '../lib/model/types'
   import { ValidationError } from '../lib/model/validation'
+  import { APK_URL, appUpdate } from '../lib/appUpdate.svelte'
   import { saveTextFile } from '../lib/saveFile'
   import { isStoragePersisted, requestPersistentStorage } from '../lib/storage/db'
   import { library, type ImportMode } from '../lib/stores/library.svelte'
@@ -302,6 +303,40 @@
       <button type="button" class="mt-3 btn-secondary" onclick={addCatalog}
         >{t('data.catalogButton')}</button
       >
+    </section>
+
+    <section class="card p-4 text-sm">
+      <h2 class="font-semibold">{t('update.title')}</h2>
+      <p class="mt-1 text-muted">
+        {#if !appUpdate.native}
+          {t('update.hintBrowser')}
+        {:else if appUpdate.available}
+          {t('update.newer', {
+            installed: appUpdate.installed ?? '',
+            latest: appUpdate.latest ?? '',
+          })}
+        {:else if appUpdate.latest !== undefined}
+          {t('update.current', { build: appUpdate.installed ?? '' })}
+        {:else}
+          {t('update.hint')}
+        {/if}
+      </p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <a
+          class={appUpdate.available ? 'btn-primary' : 'btn-secondary'}
+          href={APK_URL}
+          target={appUpdate.native ? undefined : '_blank'}
+          rel="noopener"
+        >
+          <Icon name="download" class="size-4" />
+          {t('update.downloadApk')}
+        </a>
+        {#if appUpdate.native}
+          <button type="button" class="btn-secondary" onclick={() => appUpdate.check(true)}
+            >{t('update.check')}</button
+          >
+        {/if}
+      </div>
     </section>
 
     <section class="card p-4 text-sm">

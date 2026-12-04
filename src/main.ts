@@ -1,6 +1,7 @@
 import { mount } from 'svelte'
 import './app.css'
 import App from './App.svelte'
+import { appUpdate } from './lib/appUpdate.svelte'
 import { startBackButton } from './lib/backButton'
 import { startHabitReminders } from './lib/habits/reminderSync'
 import { router } from './lib/router.svelte'
@@ -22,5 +23,6 @@ if (!location.hash || location.hash === '#' || location.hash === '#/') {
 }
 startAlertSync()
 startBackButton()
+appUpdate.start()
 
 export default mount(App, { target: document.getElementById('app')! })

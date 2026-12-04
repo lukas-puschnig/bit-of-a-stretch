@@ -1,5 +1,6 @@
 <script lang="ts">
   import Menu from './components/Menu.svelte'
+  import UpdateBanner from './components/UpdateBanner.svelte'
   import { i18n, t } from './lib/i18n/i18n.svelte'
   import { router } from './lib/router.svelte'
   import { habits } from './lib/stores/habits.svelte'
@@ -105,3 +106,4 @@
 </svelte:boundary>
 
 <Menu />
+<UpdateBanner />
