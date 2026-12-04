@@ -10,6 +10,7 @@
   import { parseBackup, type Backup } from '../lib/model/backup'
   import { THEME_PREFERENCES, TIMING } from '../lib/model/types'
   import { ValidationError } from '../lib/model/validation'
+  import { saveTextFile } from '../lib/saveFile'
   import { isStoragePersisted, requestPersistentStorage } from '../lib/storage/db'
   import { library, type ImportMode } from '../lib/stores/library.svelte'
   import HabitSettings from '../components/habits/HabitSettings.svelte'
@@ -38,16 +39,19 @@
     if (!persisted) message = { text: t('data.persistDenied'), error: true }
   }
 
-  function exportFile() {
+  async function exportFile() {
     const backup = library.exportBackup(training.exportData(), habits.exportData())
-    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `bit-of-a-stretch-${backup.exportedAt.slice(0, 10)}.json`
-    link.click()
-    URL.revokeObjectURL(url)
-    message = { text: t('data.exported') }
+    try {
+      const saved = await saveTextFile(
+        `bit-of-a-stretch-${backup.exportedAt.slice(0, 10)}.json`,
+        JSON.stringify(backup, null, 2),
+        'application/json',
+      )
+      message = saved ? { text: t('data.exported') } : undefined
+    } catch (error) {
+      console.error(error)
+      message = { text: t('data.exportError'), error: true }
+    }
   }
 
   async function readFile(event: Event) {

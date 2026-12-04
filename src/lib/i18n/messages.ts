@@ -194,10 +194,12 @@ export const de = {
   'data.storageUnavailable':
     'Der Browser erlaubt hier keine Speicherung (z. B. privater Modus). Änderungen gehen beim Schließen verloren.',
   'data.backup': 'Backup',
-  'data.backupHint': 'Alle Übungen, Routinen, Workouts, Vorlagen und Einstellungen als JSON-Datei.',
+  'data.backupHint':
+    'Alle Übungen, Routinen, Workouts, Vorlagen, Habits und Einstellungen als JSON-Datei. In der App öffnet sich das Teilen-Menü, z. B. für „In Dateien speichern“ oder Drive.',
   'data.export': 'Exportieren',
   'data.import': 'Importieren …',
   'data.exported': 'Backup exportiert.',
+  'data.exportError': 'Das Backup konnte nicht gespeichert werden.',
   'data.readError': 'Datei konnte nicht gelesen werden.',
   'data.pending': 'Backup vom {date}: {exercises}, {routines}.',
   'data.merge': 'Zusammenführen',
@@ -903,10 +905,12 @@ export const en: Record<MessageKey, string> = {
   'data.storageUnavailable':
     'This browser does not allow storage here (e.g. private mode). Changes are lost when you close it.',
   'data.backup': 'Backup',
-  'data.backupHint': 'All exercises, routines, workouts, templates and settings as a JSON file.',
+  'data.backupHint':
+    'All exercises, routines, workouts, templates, habits and settings as a JSON file. In the app the share menu opens, e.g. to save it to Files or Drive.',
   'data.export': 'Export',
   'data.import': 'Import …',
   'data.exported': 'Backup exported.',
+  'data.exportError': 'The backup could not be saved.',
   'data.readError': 'Could not read the file.',
   'data.pending': 'Backup from {date}: {exercises}, {routines}.',
   'data.merge': 'Merge',
