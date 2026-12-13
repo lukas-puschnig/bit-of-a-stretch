@@ -49,7 +49,7 @@ export function valuesOf(set: Partial<WorkoutSet>): SetValues {
 
 /**
  * What each set takes for a field left empty, shown as its placeholder:
- * the same set of the last session, else the template's plan, else the set above.
+ * the same set of the last session, else the set above.
  */
 export function setDefaults(
   sets: readonly WorkoutSet[],
@@ -57,11 +57,11 @@ export function setDefaults(
   fields: readonly SetField[],
 ): SetValues[] {
   const result: SetValues[] = []
-  sets.forEach((set, i) => {
+  sets.forEach((_, i) => {
     const above = i > 0 ? { ...result[i - 1], ...valuesOf(sets[i - 1]!) } : {}
     const values: SetValues = {}
     for (const field of fields) {
-      const value = previous[i]?.[field] ?? set.target?.[field] ?? above[field]
+      const value = previous[i]?.[field] ?? above[field]
       if (value !== undefined) values[field] = value
     }
     result.push(values)
@@ -157,21 +157,25 @@ export function finishWorkout(workout: Workout, endedAt: number): Workout {
     ...rest,
     endedAt,
     exercises: workout.exercises
-      .map((e) => ({
-        ...e,
-        sets: e.sets
-          .filter((s) => s.done)
-          .map((s) => {
-            const done = { ...s }
-            delete done.target
-            return done
-          }),
-      }))
+      .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
       .filter((e) => e.sets.length > 0),
   }
 }
 
-/** Starts a workout from a template; its planned values become defaults, not entries. */
+/** Fresh, empty sets of the same kinds: values always come from the last time. */
+const planSets = (sets: readonly WorkoutSet[]) => sets.map((s) => newSet({ kind: s.kind }))
+
+/** The exercises of a template for a workout, optionally marked as its part. */
+function planExercises(template: Template, part?: string): WorkoutExercise[] {
+  return template.exercises.map((e) => {
+    const exercise: WorkoutExercise = { ...e, id: uid(), sets: planSets(e.sets) }
+    delete exercise.templateId
+    if (part) exercise.templateId = part
+    return exercise
+  })
+}
+
+/** Starts a workout from a template: its exercises and sets, without values. */
 export function workoutFromTemplate(template: Template, now: number): Workout {
   return {
     id: uid(),
@@ -179,30 +183,50 @@ export function workoutFromTemplate(template: Template, now: number): Workout {
     startedAt: now,
     lapStartedAt: now,
     templateId: template.id,
-    exercises: template.exercises.map((e) => ({
-      ...e,
-      id: uid(),
-      sets: e.sets.map((s) => {
-        const set = newSet({ kind: s.kind })
-        const target = valuesOf(s)
-        return Object.keys(target).length ? { ...set, target } : set
-      }),
-    })),
+    exercises: planExercises(template),
   }
 }
 
-/** Plans a template from what was actually done. */
-export function templateFromWorkout(workout: Workout, id = uid()): Template {
+/** The template an exercise of a workout belongs to, if any. */
+export function partOf(workout: Workout, exercise: WorkoutExercise): string | undefined {
+  return (
+    exercise.templateId ??
+    workout.templateId ??
+    workout.exercises.find((e) => e.templateId)?.templateId
+  )
+}
+
+/** The templates combined in a workout, in order; usually one or none. */
+export function workoutParts(workout: Workout): string[] {
+  const parts = workout.exercises.map((e) => partOf(workout, e))
+  if (workout.templateId) parts.unshift(workout.templateId)
+  return [...new Set(parts.filter((p): p is string => p !== undefined))]
+}
+
+/** Adds the exercises of another template to a workout, e.g. core after legs. */
+export function combineTemplate(workout: Workout, template: Template): Workout {
+  return { ...workout, exercises: [...workout.exercises, ...planExercises(template, template.id)] }
+}
+
+/**
+ * Plans a template from what was actually done: exercises, set kinds and
+ * rests, no values. With `part`, only the exercises of that template.
+ */
+export function templateFromWorkout(workout: Workout, id = uid(), part?: string): Template {
+  const exercises =
+    part === undefined
+      ? workout.exercises
+      : workout.exercises.filter((e) => partOf(workout, e) === part)
   return {
     id,
     name: workout.name,
     ...(workout.notes && { notes: workout.notes }),
-    exercises: workout.exercises.map((e) => ({
+    exercises: exercises.map((e) => ({
       id: uid(),
       liftId: e.liftId,
       ...(e.notes && { notes: e.notes }),
       ...(e.rest !== undefined && { rest: e.rest }),
-      sets: e.sets.map((s) => newSet(s)),
+      sets: planSets(e.sets),
     })),
   }
 }

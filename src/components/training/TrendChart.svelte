@@ -35,6 +35,13 @@
     formatX: (x: number) => string
     label: string
     height?: number
+    /** Series color; the accent by default. */
+    color?: string
+    /**
+     * Places points by date within this range, so several charts share a time
+     * axis. Without it points are spaced evenly by index.
+     */
+    xDomain?: [number, number]
   }
 
   let {
@@ -45,6 +52,8 @@
     formatX,
     label,
     height = 180,
+    color = 'var(--color-accent)',
+    xDomain,
   }: Props = $props()
 
   let width = $state(320)
@@ -74,9 +83,11 @@
     PAD.top + plotH - ((v - domain.min) / (domain.max - domain.min || 1)) * plotH
   /** Evenly spaced by index: sessions are what matters, not gaps between them. */
   const x = (i: number) =>
-    kind === 'bar'
-      ? PAD.left + (plotW / points.length) * (i + 0.5)
-      : PAD.left + (points.length > 1 ? (plotW * i) / (points.length - 1) : plotW / 2)
+    xDomain
+      ? PAD.left + (plotW * (points[i]!.x - xDomain[0])) / Math.max(1, xDomain[1] - xDomain[0])
+      : kind === 'bar'
+        ? PAD.left + (plotW / points.length) * (i + 0.5)
+        : PAD.left + (points.length > 1 ? (plotW * i) / (points.length - 1) : plotW / 2)
   const barW = $derived(Math.max(3, Math.min(28, plotW / points.length - 2)))
 
   const path = $derived(
@@ -139,11 +150,12 @@
           class="fill-muted text-[10px] tabular-nums">{formatAxis(tick)}</text
         >
       {/each}
-      <text x={PAD.left} y={height - 4} class="fill-muted text-[10px]">{formatX(points[0]!.x)}</text
+      <text x={PAD.left} y={height - 4} class="fill-muted text-[10px]"
+        >{formatX(xDomain?.[0] ?? points[0]!.x)}</text
       >
-      {#if points.length > 1}
+      {#if points.length > 1 || xDomain}
         <text x={PAD.left + plotW} y={height - 4} text-anchor="end" class="fill-muted text-[10px]"
-          >{formatX(points.at(-1)!.x)}</text
+          >{formatX(xDomain?.[1] ?? points.at(-1)!.x)}</text
         >
       {/if}
 
@@ -166,18 +178,19 @@
           <path
             d="M{x(i) - barW / 2},{base}V{Math.min(base, top + 4)}q0,-4 4,-4h{barW -
               8}q4,0 4,4V{base}Z"
-            class={p.highlight || active === i ? 'fill-accent' : 'fill-accent/35'}
-            opacity={p.y > 0 ? 1 : 0}
+            style:fill={color}
+            opacity={p.y > 0 ? (p.highlight || active === i ? 1 : 0.35) : 0}
           />
         {/each}
       {:else}
-        <path d={path} fill="none" class="stroke-accent" stroke-width="2" stroke-linejoin="round" />
+        <path d={path} fill="none" style:stroke={color} stroke-width="2" stroke-linejoin="round" />
         {#each points as p, i (i)}
           <circle
             cx={x(i)}
             cy={y(p.y)}
             r={active === i || p.highlight ? 5 : 3.5}
-            class="fill-accent stroke-surface"
+            style:fill={color}
+            class="stroke-surface"
             stroke-width="2"
           />
         {/each}

@@ -102,9 +102,10 @@ describe('templatesFromHistory', () => {
       'chin-tuck',
     ])
     expect(pull.exercises[0]!.rest).toBe(120)
+    // As many sets as last time, without values: those come from the last time.
     expect(pull.exercises[0]!.sets.map((s) => [s.reps, s.done])).toEqual([
-      [12, false],
-      [9, false],
+      [undefined, false],
+      [undefined, false],
     ])
     expect(result.templates.map((t) => t.name)).toContain('Legs')
   })

@@ -275,6 +275,9 @@ export const de = {
   'training.noHistory': 'Noch keine Workouts. Dein erstes beendetes Workout erscheint hier.',
   'training.lastDone': 'zuletzt {date}',
   'training.week': 'Diese Woche',
+  'training.thisWeek': 'Diese',
+  'training.lastWeek': 'Vorwoche',
+  'training.lastWeekCount': 'Vorwoche {count}',
   'training.active': 'Workout läuft',
   'training.resume': 'Fortsetzen',
   'training.confirmReplace': 'Es läuft schon ein Workout. Verwerfen und neu starten?',
@@ -298,10 +301,16 @@ export const de = {
   'workout.discard': 'Workout verwerfen',
   'workout.confirmDiscard': 'Workout verwerfen? Alle Eingaben gehen verloren.',
   'workout.empty': 'Füge eine Übung hinzu, um loszulegen.',
+  'workout.addTemplate': 'Vorlage dazunehmen',
+  'workout.addTemplateHint':
+    'Ihre Übungen kommen ans Ende, z. B. Core nach Beinen. In Verlauf und Statistik zählt jeder Teil für seine eigene Vorlage.',
 
   'finish.title': 'Workout beenden',
   'finish.duration': 'Dauer (Minuten)',
-  'finish.updateTemplate': 'Vorlage „{name}“ mit diesen Werten aktualisieren',
+  'finish.updateTemplate': 'Vorlage „{name}“ aktualisieren',
+  'finish.updateTemplates': 'Vorlagen „{names}“ aktualisieren',
+  'finish.templateHint':
+    'Übernimmt Übungen, Anzahl der Sätze und Pausen. Gewichte und Wiederholungen speichert eine Vorlage nicht: Sie kommen immer vom letzten Mal.',
   'finish.createTemplate': 'Als Vorlage speichern',
   'finish.undone.one': '{count} nicht abgehakter Satz wird nicht gespeichert.',
   'finish.undone.other': '{count} nicht abgehakte Sätze werden nicht gespeichert.',
@@ -310,6 +319,7 @@ export const de = {
 
   'set.header': 'Satz',
   'set.previous': 'Vorher',
+  'set.lastTime': 'Letztes Mal',
   'set.add': 'Satz hinzufügen',
   'set.remove': 'Satz löschen',
   'set.delete': 'Löschen',
@@ -722,6 +732,9 @@ export const de = {
   'stats.metric.distance': 'Distanz',
   'stats.weekly': 'Volumen pro Woche',
   'stats.weeklyLabel': 'Trainingsvolumen der letzten {count} Wochen',
+  'stats.perWorkout': 'Volumen je Workout',
+  'stats.perWorkoutHint': 'Letzte {count} Wochen, jedes mit eigener Skala',
+  'stats.perWorkoutLabel': 'Volumen von {name} in den letzten Wochen',
 } as const
 
 export type MessageKey = keyof typeof de
@@ -997,6 +1010,9 @@ export const en: Record<MessageKey, string> = {
   'training.noHistory': 'No workouts yet. Your first finished workout shows up here.',
   'training.lastDone': 'last {date}',
   'training.week': 'This week',
+  'training.thisWeek': 'This',
+  'training.lastWeek': 'Last',
+  'training.lastWeekCount': 'last week {count}',
   'training.active': 'Workout in progress',
   'training.resume': 'Resume',
   'training.confirmReplace': 'A workout is already running. Discard it and start a new one?',
@@ -1019,10 +1035,16 @@ export const en: Record<MessageKey, string> = {
   'workout.discard': 'Discard workout',
   'workout.confirmDiscard': 'Discard this workout? Everything you entered is lost.',
   'workout.empty': 'Add an exercise to get going.',
+  'workout.addTemplate': 'Add a template',
+  'workout.addTemplateHint':
+    'Its exercises go to the end, e.g. core after legs. In history and stats each part counts for its own template.',
 
   'finish.title': 'Finish workout',
   'finish.duration': 'Duration (minutes)',
-  'finish.updateTemplate': 'Update template “{name}” with these values',
+  'finish.updateTemplate': 'Update template “{name}”',
+  'finish.updateTemplates': 'Update templates “{names}”',
+  'finish.templateHint':
+    'Takes over exercises, number of sets and rests. A template stores no weights or reps: they always come from the last time.',
   'finish.createTemplate': 'Save as template',
   'finish.undone.one': '{count} unchecked set will not be saved.',
   'finish.undone.other': '{count} unchecked sets will not be saved.',
@@ -1031,6 +1053,7 @@ export const en: Record<MessageKey, string> = {
 
   'set.header': 'Set',
   'set.previous': 'Previous',
+  'set.lastTime': 'Last time',
   'set.add': 'Add set',
   'set.remove': 'Delete set',
   'set.delete': 'Delete',
@@ -1438,4 +1461,7 @@ export const en: Record<MessageKey, string> = {
   'stats.metric.distance': 'Distance',
   'stats.weekly': 'Volume per week',
   'stats.weeklyLabel': 'Training volume of the last {count} weeks',
+  'stats.perWorkout': 'Volume per workout',
+  'stats.perWorkoutHint': 'Last {count} weeks, each on its own scale',
+  'stats.perWorkoutLabel': 'Volume of {name} in recent weeks',
 }

@@ -60,8 +60,6 @@ export interface WorkoutSet {
   /** Kilometers. */
   distance?: number
   rpe?: number
-  /** Planned values from the template; only shown as defaults, never stored after finishing. */
-  target?: SetValues
   done: boolean
   /** Epoch ms when the set was checked off. */
   doneAt?: number
@@ -70,6 +68,12 @@ export interface WorkoutSet {
 export interface WorkoutExercise {
   id: string
   liftId: string
+  /**
+   * The template this exercise came from, when a template was added to a
+   * running workout (a combination such as legs + core). Unset, it belongs to
+   * the workout's own template.
+   */
+  templateId?: string
   notes?: string
   /** Rest after each set in seconds; 0 turns it off, undefined uses the default. */
   rest?: number
@@ -91,7 +95,10 @@ export interface Workout {
   exercises: WorkoutExercise[]
 }
 
-/** A planned workout. Its sets carry the planned values and are never done. */
+/**
+ * A planned workout: exercises, the kind and number of their sets, and rests.
+ * It carries no values; those always come from the last time.
+ */
 export interface Template {
   id: string
   name: string

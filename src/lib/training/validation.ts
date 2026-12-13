@@ -4,7 +4,6 @@ import {
   SET_KINDS,
   TRACKING,
   type Lift,
-  type SetValues,
   type Template,
   type Workout,
   type WorkoutExercise,
@@ -68,15 +67,6 @@ export function parseLift(value: unknown, path = 'lift'): Lift {
   })
 }
 
-function parseValues(obj: Json, path: string): SetValues {
-  return compact({
-    weight: optionalNumber(obj, 'weight', path),
-    reps: optionalNumber(obj, 'reps', path),
-    duration: optionalNumber(obj, 'duration', path),
-    distance: optionalNumber(obj, 'distance', path),
-  })
-}
-
 function parseSet(value: unknown, path: string): WorkoutSet {
   const obj = object(value, path)
   return compact({
@@ -87,7 +77,6 @@ function parseSet(value: unknown, path: string): WorkoutSet {
     duration: optionalNumber(obj, 'duration', path),
     distance: optionalNumber(obj, 'distance', path),
     rpe: optionalNumber(obj, 'rpe', path),
-    target: isObject(obj.target) ? parseValues(obj.target, `${path}.target`) : undefined,
     done: obj.done === true,
     doneAt: optionalNumber(obj, 'doneAt', path),
   })
@@ -98,6 +87,7 @@ function parseExercise(value: unknown, path: string): WorkoutExercise {
   return compact({
     id: text(obj, 'id', path),
     liftId: text(obj, 'liftId', path),
+    templateId: optionalText(obj, 'templateId'),
     notes: optionalText(obj, 'notes'),
     rest: optionalNumber(obj, 'rest', path),
     sets: list(obj, 'sets', path).map((s, i) => parseSet(s, `${path}.sets[${i}]`)),

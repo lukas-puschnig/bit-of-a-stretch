@@ -1,5 +1,5 @@
 import type { Tracking, Workout, WorkoutExercise, WorkoutSet } from './types'
-import { setVolume } from './workout'
+import { partOf, setVolume, workoutParts } from './workout'
 
 /**
  * Progress over time, modelled on Hevy: personal records per set, sessions of
@@ -151,18 +151,20 @@ export function previousSession(
     .at(-1)
 }
 
-/** Earlier runs of the same workout: same template, else same name. Newest first. */
+/**
+ * What makes runs of a workout comparable: the templates it combines, else its
+ * name. Legs + core compares with legs + core, not with legs alone.
+ */
+export function workoutKey(workout: Workout): string {
+  const parts = workoutParts(workout)
+  return parts.length ? parts.toSorted().join('+') : `name:${workout.name.trim().toLowerCase()}`
+}
+
+/** Earlier runs of the same workout (see workoutKey), newest first. */
 export function similarWorkouts(history: readonly Workout[], workout: Workout): Workout[] {
-  const name = workout.name.trim().toLowerCase()
+  const key = workoutKey(workout)
   return history
-    .filter(
-      (w) =>
-        w.id !== workout.id &&
-        w.startedAt < workout.startedAt &&
-        (workout.templateId
-          ? w.templateId === workout.templateId
-          : w.name.trim().toLowerCase() === name),
-    )
+    .filter((w) => w.id !== workout.id && w.startedAt < workout.startedAt && workoutKey(w) === key)
     .sort((a, b) => b.startedAt - a.startedAt)
 }
 
@@ -216,34 +218,58 @@ export function change(value: number, base: number | undefined): number | undefi
   return base ? (value - base) / base : undefined
 }
 
-export interface WeekVolume {
-  start: number
-  volume: number
-  workouts: number
+/** A series of loads over time: one template, or a workout without one by its name. */
+export interface PartSeries {
+  /** Template id, or `name:<lower-case name>`. */
+  key: string
+  templateId?: string
+  name: string
+  /** Oldest first; a combined workout adds its share to each of its templates. */
+  points: { date: number; volume: number; workoutId: string }[]
 }
 
-/** Volume and number of workouts per week (Monday first), the last `weeks` weeks. */
-export function weeklyVolume(
+/** The part a workout's exercise counts towards: its template, else the workout's name. */
+export function partKey(workout: Workout, exercise: WorkoutExercise): string {
+  return partOf(workout, exercise) ?? `name:${workout.name.trim().toLowerCase()}`
+}
+
+/** The parts of a workout (see partKey), in order; one for most workouts. */
+export function workoutKeys(workout: Workout): string[] {
+  const keys = workout.exercises.map((e) => partKey(workout, e))
+  return [...new Set(keys.length ? keys : [partKey(workout, { id: '', liftId: '', sets: [] })])]
+}
+
+/**
+ * Volume per template (or name) and session since `since`. Series without any
+ * volume, e.g. only body-weight exercises, are left out. Most recent first.
+ */
+export function partSeries(
   history: readonly Workout[],
-  weeks: number,
-  now = Date.now(),
-): WeekVolume[] {
-  const monday = new Date(now)
-  monday.setHours(0, 0, 0, 0)
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
-  const starts = Array.from({ length: weeks }, (_, i) => {
-    const d = new Date(monday)
-    d.setDate(d.getDate() - 7 * (weeks - 1 - i))
-    return d.getTime()
-  })
-  const result = starts.map((start) => ({ start, volume: 0, workouts: 0 }))
-  for (const workout of history) {
-    const index = starts.findLastIndex((s) => workout.startedAt >= s)
-    if (index < 0) continue
-    // Past the current week (clock changes aside) nothing counts.
-    if (index === weeks - 1 && workout.startedAt >= starts[index]! + 8 * 864e5) continue
-    result[index]!.volume += workoutVolume(workout)
-    result[index]!.workouts++
+  since: number,
+  names: (templateId: string) => string | undefined,
+): PartSeries[] {
+  const series = new Map<string, PartSeries>()
+  for (const workout of [...history].sort((a, b) => a.startedAt - b.startedAt)) {
+    if (workout.startedAt < since) continue
+    const volumes = new Map<string, number>()
+    for (const exercise of workout.exercises) {
+      const key = partKey(workout, exercise)
+      volumes.set(key, (volumes.get(key) ?? 0) + exerciseVolume(exercise))
+    }
+    for (const [key, volume] of volumes) {
+      const name = key.startsWith('name:') ? workout.name.trim() : (names(key) ?? workout.name)
+      const entry = series.get(key) ?? {
+        key,
+        ...(!key.startsWith('name:') && { templateId: key }),
+        name,
+        points: [],
+      }
+      entry.points.push({ date: workout.startedAt, volume, workoutId: workout.id })
+      series.set(key, entry)
+    }
   }
-  return result
+  return [...series.values()]
+    .map((s) => ({ ...s, points: s.points.filter((p) => p.volume > 0) }))
+    .filter((s) => s.points.length > 0)
+    .sort((a, b) => b.points.at(-1)!.date - a.points.at(-1)!.date)
 }

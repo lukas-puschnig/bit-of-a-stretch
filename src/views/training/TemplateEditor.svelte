@@ -84,9 +84,11 @@
       return
     }
     for (const lift of lifts) {
-      // Plan from the last time, which is usually the starting point.
+      // As many sets as last time; their values always come from the last time.
       const prev = previousSets(training.workouts, lift.id)
-      const sets = prev.length ? prev.map((p) => newSet(p)) : [newSet(), newSet(), newSet()]
+      const sets = prev.length
+        ? prev.map((p) => newSet({ kind: p.kind }))
+        : [newSet(), newSet(), newSet()]
       const block = newExercise(lift.id, sets)
       const rest = lastRest(training.workouts, training.templates, lift.id)
       if (rest !== undefined) block.rest = rest
@@ -101,7 +103,16 @@
 
   function clean(): Template {
     const { notes, ...rest } = $state.snapshot(draft)
-    return { ...rest, name: rest.name.trim(), ...(notes?.trim() && { notes: notes.trim() }) }
+    return {
+      ...rest,
+      name: rest.name.trim(),
+      ...(notes?.trim() && { notes: notes.trim() }),
+      // Templates hold no values (older ones did): only kind and number of sets.
+      exercises: rest.exercises.map((e) => ({
+        ...e,
+        sets: e.sets.map((s) => ({ id: s.id, kind: s.kind, done: false })),
+      })),
+    }
   }
 
   async function start() {

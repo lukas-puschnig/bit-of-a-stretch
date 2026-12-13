@@ -2,50 +2,27 @@
   import Icon from '../../components/Icon.svelte'
   import PageLayout from '../../components/PageLayout.svelte'
   import TrainingSettings from '../../components/training/TrainingSettings.svelte'
-  import TrendChart from '../../components/training/TrendChart.svelte'
-  import { weeklyVolume } from '../../lib/training/stats'
+  import LoadPanels from '../../components/training/LoadPanels.svelte'
+  import WeekOverview from '../../components/training/WeekOverview.svelte'
   import { t, tc } from '../../lib/i18n/i18n.svelte'
   import { href } from '../../lib/router.svelte'
   import { training } from '../../lib/stores/training.svelte'
-  import {
-    beginWorkout,
-    formatDate,
-    formatVolume,
-    formatVolumeShort,
-    relativeDay,
-    startOfDay,
-    weekDays,
-  } from '../../lib/training/actions'
-  import { formatSeconds, liftNames, workoutStats } from '../../lib/training/workout'
+  import { beginWorkout, formatDate, formatVolume, relativeDay } from '../../lib/training/actions'
+  import { workoutColor } from '../../lib/training/colors'
+  import { workoutKeys } from '../../lib/training/stats'
+  import { formatSeconds, liftNames, workoutParts, workoutStats } from '../../lib/training/workout'
 
   const HISTORY_PREVIEW = 8
   const WEEKS = 12
   let showAll = $state(false)
 
-  const days = weekDays()
-  const today = startOfDay()
-
-  const week = $derived.by(() => {
-    const workouts = training.workouts.filter((w) => w.startedAt >= days[0]!)
-    const stats = workouts.map((w) => workoutStats(w))
-    return {
-      count: workouts.length,
-      duration: stats.reduce((s, x) => s + x.duration, 0),
-      volume: stats.reduce((s, x) => s + x.volume, 0),
-      // Days of this week with a workout, by index Monday = 0.
-      active: new Set(workouts.map((w) => days.indexOf(startOfDay(w.startedAt)))),
-    }
-  })
-
-  /** When each template was last done. */
+  /** When each template was last done, alone or combined with another. */
   const lastDone = $derived(
     training.workouts.reduce((map, w) => {
-      if (w.templateId && !map.has(w.templateId)) map.set(w.templateId, w.startedAt)
+      for (const id of workoutParts(w)) if (!map.has(id)) map.set(id, w.startedAt)
       return map
     }, new Map<string, number>()),
   )
-
-  const weekly = $derived(weeklyVolume(training.workouts, WEEKS))
 
   const history = $derived(
     showAll ? training.workouts : training.workouts.slice(0, HISTORY_PREVIEW),
@@ -58,67 +35,9 @@
     <p class="text-sm text-muted">{t('training.subtitle')}</p>
   </header>
 
-  <!-- This week at a glance. -->
-  <section class="mb-4 card p-4">
-    <div class="flex items-baseline justify-between">
-      <h3 class="text-xs font-medium tracking-wide text-muted uppercase">{t('training.week')}</h3>
-      <p class="text-sm font-semibold">{tc('count.workouts', week.count)}</p>
-    </div>
-    <div class="mt-3 grid grid-cols-7 gap-1.5">
-      {#each days as day, i (day)}
-        <div class="flex flex-col items-center gap-1">
-          <span
-            class={[
-              'grid size-8 place-items-center rounded-full text-xs font-semibold',
-              week.active.has(i)
-                ? 'bg-phase-work text-white'
-                : day === today
-                  ? 'text-fg ring-2 ring-line'
-                  : 'bg-tint/5 text-muted',
-            ]}
-          >
-            {#if week.active.has(i)}<Icon name="check" class="size-4 stroke-3" />{:else}{new Date(
-                day,
-              ).getDate()}{/if}
-          </span>
-          <span class="text-[10px] text-muted uppercase">
-            {formatDate(day, { weekday: 'narrow' })}
-          </span>
-        </div>
-      {/each}
-    </div>
-    {#if week.count > 0}
-      <p class="mt-3 flex gap-4 text-sm text-muted tabular-nums">
-        <span class="flex items-center gap-1.5"
-          ><Icon name="clock" class="size-4" />{formatSeconds(week.duration)}</span
-        >
-        <span class="flex items-center gap-1.5"
-          ><Icon name="dumbbell" class="size-4" />{formatVolume(week.volume)}</span
-        >
-      </p>
-    {/if}
-  </section>
-
-  {#if training.workouts.length}
-    <section class="mb-4 card p-4">
-      <h3 class="mb-2 text-xs font-medium tracking-wide text-muted uppercase">
-        {t('stats.weekly')}
-      </h3>
-      <TrendChart
-        kind="bar"
-        height={130}
-        points={weekly.map((w, i) => ({
-          x: w.start,
-          y: w.volume,
-          highlight: i === weekly.length - 1,
-        }))}
-        label={t('stats.weeklyLabel', { count: WEEKS })}
-        format={formatVolume}
-        formatAxis={formatVolumeShort}
-        formatX={(ms) => formatDate(ms, { day: 'numeric', month: 'short' })}
-      />
-    </section>
-  {/if}
+  <!-- This week and the one before, then the load of each workout over time. -->
+  <WeekOverview />
+  <LoadPanels weeks={WEEKS} />
 
   {#if !training.active}
     <button
@@ -213,7 +132,15 @@
                 </span>
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium">{workout.name}</span>
+                <span class="flex items-center gap-1.5">
+                  {#each workoutKeys(workout) as key (key)}
+                    <span
+                      class="size-2 shrink-0 rounded-full"
+                      style:background={workoutColor(key, training.templates)}
+                    ></span>
+                  {/each}
+                  <span class="truncate font-medium">{workout.name}</span>
+                </span>
                 <span class="block truncate text-xs text-muted tabular-nums">
                   {formatSeconds(stats.duration)} · {tc('count.sets', stats.sets)}{stats.volume
                     ? ` · ${formatVolume(stats.volume)}`

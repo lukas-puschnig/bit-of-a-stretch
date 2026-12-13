@@ -59,6 +59,21 @@
   --habit-pflaume: #9a45b0;
 }
 
+/* RPE scale (see RpeSheet.svelte): the hue runs from green to red, lightness per theme. */
+:root {
+  --rpe-l: 0.78;
+  --rpe-c: 0.16;
+  --rpe-text-l: 0.84;
+  --rpe-fill: 30%;
+}
+
+:root[data-theme='light'] {
+  --rpe-l: 0.66;
+  --rpe-c: 0.17;
+  --rpe-text-l: 0.5;
+  --rpe-fill: 22%;
+}
+
 @utility pt-safe {
   padding-top: var(--inset-top);
 }

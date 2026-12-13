@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import type { Workout, WorkoutSet } from './types'
+import type { Template, Workout, WorkoutSet } from './types'
 import {
+  combineTemplate,
   completeSet,
   finishWorkout,
   formatSet,
   nextSet,
   parseField,
+  partOf,
   previousSets,
   setDefaults,
   templateFromWorkout,
+  valuesOf,
   workoutFromTemplate,
+  workoutParts,
   workoutStats,
 } from './workout'
 
@@ -69,10 +73,10 @@ describe('setDefaults', () => {
     ])
   })
 
-  it('falls back to the plan, then to the set above', () => {
-    const sets = [set({ target: { weight: 40, reps: 10 } }), set({ reps: 9 }), set()]
+  it('falls back to the set above', () => {
+    const sets = [set({ weight: 40, reps: 10 }), set({ reps: 9 }), set()]
     expect(setDefaults(sets, [], fields)).toEqual([
-      { weight: 40, reps: 10 },
+      {},
       { weight: 40, reps: 10 },
       { weight: 40, reps: 9 },
     ])
@@ -109,20 +113,60 @@ describe('workout lifecycle', () => {
     expect(workoutStats(w).volume).toBe(400)
   })
 
-  it('round-trips through a template with fresh, unchecked sets', () => {
-    const template = templateFromWorkout(workout(0, [set({ weight: 70, reps: 5 })]), 't1')
+  it('round-trips through a template without values', () => {
+    const template = templateFromWorkout(
+      workout(0, [set({ kind: 'warmup', weight: 40, reps: 10 }), set({ weight: 70, reps: 5 })]),
+      't1',
+    )
+    expect(template.exercises[0]!.sets.map((s) => valuesOf(s))).toEqual([{}, {}])
     const next = workoutFromTemplate(template, 99)
     expect(next.templateId).toBe('t1')
     expect(next.startedAt).toBe(99)
-    const first = next.exercises[0]!.sets[0]!
-    expect(first).toMatchObject({ target: { weight: 70, reps: 5 }, done: false })
-    expect(first.weight).toBeUndefined()
-    expect(
-      finishWorkout(
-        { ...next, exercises: [{ ...next.exercises[0]!, sets: [{ ...first, done: true }] }] },
-        100,
-      ).exercises[0]!.sets[0]!.target,
-    ).toBeUndefined()
+    expect(next.exercises[0]!.sets).toMatchObject([
+      { kind: 'warmup', done: false },
+      { kind: 'normal', done: false },
+    ])
+    expect(next.exercises[0]!.sets[1]!.weight).toBeUndefined()
+  })
+})
+
+describe('combined workouts', () => {
+  const legs: Template = {
+    id: 'legs',
+    name: 'Legs',
+    exercises: [{ id: 'a', liftId: 'squat', rest: 120, sets: [set(), set()] }],
+  }
+  const core: Template = {
+    id: 'core',
+    name: 'Core',
+    exercises: [{ id: 'b', liftId: 'crunch', sets: [set()] }],
+  }
+
+  it('marks the added exercises as part of their template', () => {
+    const combined = combineTemplate(workoutFromTemplate(legs, 0), core)
+    expect(combined.exercises.map((e) => e.liftId)).toEqual(['squat', 'crunch'])
+    expect(workoutParts(combined)).toEqual(['legs', 'core'])
+    expect(combined.exercises[0]!.rest).toBe(120)
+  })
+
+  it('plans each template only from its own exercises', () => {
+    const combined = combineTemplate(workoutFromTemplate(legs, 0), core)
+    combined.exercises.push({ id: 'c', liftId: 'calf-raise', sets: [set()] })
+    const planned = templateFromWorkout(combined, 'core', 'core')
+    expect(planned.exercises.map((e) => e.liftId)).toEqual(['crunch'])
+    expect(planned.exercises[0]).not.toHaveProperty('templateId')
+    // An exercise added by hand belongs to the template the workout started from.
+    const legsPlan = templateFromWorkout(combined, 'legs', 'legs')
+    expect(legsPlan.exercises.map((e) => e.liftId)).toEqual(['squat', 'calf-raise'])
+  })
+
+  it('starting from nothing, the first added template takes the loose exercises', () => {
+    const w = combineTemplate(
+      { id: 'w', name: 'W', startedAt: 0, exercises: [{ id: 'x', liftId: 'row', sets: [] }] },
+      core,
+    )
+    expect(workoutParts(w)).toEqual(['core'])
+    expect(partOf(w, w.exercises[0]!)).toBe('core')
   })
 })
 

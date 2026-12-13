@@ -6,7 +6,8 @@ import {
   e1rm,
   liftSessions,
   setRecords,
-  weeklyVolume,
+  partSeries,
+  similarWorkouts,
 } from './stats'
 import type { Workout, WorkoutSet } from './types'
 
@@ -83,13 +84,29 @@ describe('stats', () => {
     expect(change(875, 1290)).toBeCloseTo(-0.3217, 3)
   })
 
-  it('sums volume per week', () => {
-    const weeks = weeklyVolume(history, 4, new Date(2026, 10, 26).getTime())
-    expect(weeks.map((w) => [new Date(w.start).getDate(), w.volume, w.workouts])).toEqual([
-      [2, 840, 1],
-      [9, 1290, 1],
-      [16, 0, 0],
-      [23, 875, 1],
+  it('splits a combined workout into its templates, each its own series', () => {
+    const legs = (id: string, day: number): Workout => ({
+      ...workout(id, day, [set(100, 5)]),
+      name: 'Legs',
+      templateId: 'legs',
+    })
+    const combo: Workout = {
+      ...legs('c', 20),
+      name: 'Legs + Core',
+      exercises: [
+        { id: 'c1', liftId: 'squat', sets: [set(110, 5)] },
+        { id: 'c2', liftId: 'crunch', templateId: 'core', sets: [set(20, 10)] },
+      ],
+    }
+    const all = [legs('l1', 6), combo, ...history]
+    const series = partSeries(all, 0, (id) => ({ legs: 'Legs', core: 'Core' })[id])
+    expect(series.map((s) => [s.key, s.name, s.points.map((p) => p.volume)])).toEqual([
+      ['name:pull', 'Pull', [840, 1290, 875]],
+      ['legs', 'Legs', [500, 550]],
+      ['core', 'Core', [200]],
     ])
+    // Legs + core compares with legs + core only, not with legs alone.
+    expect(similarWorkouts(all, combo)).toEqual([])
+    expect(similarWorkouts(all, all[0]!)).toEqual([])
   })
 })

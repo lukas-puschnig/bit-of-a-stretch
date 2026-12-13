@@ -13,7 +13,7 @@ export function catalogLifts(locale: Locale): Lift[] {
   return lifts.map((lift, i) => parseLift({ ...lift, name: lift.name[locale] }, `lifts[${i}]`))
 }
 
-/** Starter templates; each set is [kg, reps], null where nothing is planned. */
+/** Starter templates; the [kg, reps] of each set in the data are not used, only their number. */
 export function starterTemplates(): Template[] {
   return templates.map((template) => ({
     id: template.id,
@@ -22,9 +22,8 @@ export function starterTemplates(): Template[] {
       id: uid(),
       liftId: exercise.liftId,
       ...('notes' in exercise && exercise.notes && { notes: exercise.notes }),
-      sets: exercise.sets.map(([weight, reps]) =>
-        newSet({ ...(weight != null && { weight }), ...(reps != null && { reps }) }),
-      ),
+      // Only the number of sets: values always come from the last time.
+      sets: exercise.sets.map(() => newSet()),
     })),
   }))
 }

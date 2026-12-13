@@ -3,16 +3,18 @@
   import Icon from '../../components/Icon.svelte'
   import ExerciseBlock from '../../components/training/ExerciseBlock.svelte'
   import LiftPicker from '../../components/training/LiftPicker.svelte'
+  import Sheet from '../../components/ui/Sheet.svelte'
   import { t, tc } from '../../lib/i18n/i18n.svelte'
   import { router } from '../../lib/router.svelte'
   import { library } from '../../lib/stores/library.svelte'
   import { training } from '../../lib/stores/training.svelte'
-  import { formatVolume } from '../../lib/training/actions'
+  import { defaultWorkoutName, formatVolume } from '../../lib/training/actions'
   import { bestsBefore, previousSession } from '../../lib/training/stats'
-  import type { Lift, Workout, WorkoutExercise } from '../../lib/training/types'
+  import type { Lift, Template, Workout, WorkoutExercise } from '../../lib/training/types'
   import {
     formatSeconds,
     lastRest,
+    liftNames,
     newExercise,
     newSet,
     previousSets,
@@ -37,7 +39,15 @@
   let finishDialog: HTMLDialogElement | undefined = $state()
   let minutes = $state(0)
   let templateChoice = $state(false)
-  const template = $derived(workout.templateId ? training.template(workout.templateId) : undefined)
+  let combineOpen = $state(false)
+  /** The templates this workout is made of; more than one when combined. */
+  const parts = $derived(training.partsOf(workout))
+  const partNames = $derived(parts.map((p) => p.name).join(' + '))
+
+  function combine(template: Template) {
+    combineOpen = false
+    training.combine(template, defaultWorkoutName(new Date(workout.startedAt)))
+  }
 
   /**
    * Rest countdown: total and remaining seconds. Once it has run out it keeps
@@ -110,10 +120,7 @@
     const elapsed = Math.max(1, Math.round(stats.duration / 60))
     const chosen = Math.max(1, Math.round(minutes || elapsed))
     const endedAt = chosen === elapsed ? Date.now() : workout.startedAt + chosen * 60_000
-    const done = await training.finish({
-      endedAt,
-      template: templateChoice ? (template ? 'update' : 'create') : undefined,
-    })
+    const done = await training.finish({ endedAt, template: templateChoice })
     finishDialog?.close()
     router.go(done ? { name: 'workout-detail', id: done.id } : { name: 'training' })
   }
@@ -126,7 +133,10 @@
 </script>
 
 <div class="min-h-dvh pb-[max(2rem,env(safe-area-inset-bottom))]">
-  <header class="sticky top-0 z-30 border-b border-line/60 bg-bg/90 pt-safe backdrop-blur">
+  <header
+    data-sticky-top
+    class="sticky top-0 z-30 border-b border-line/60 bg-bg/90 pt-safe backdrop-blur"
+  >
     <div class="mx-auto flex h-14 max-w-3xl items-center gap-2 px-2">
       <a class="icon-btn" href="#/training" aria-label={t('workout.minimize')}>
         <Icon name="down" />
@@ -254,6 +264,13 @@
       <Icon name="plus" class="size-5" />
       {t('workout.addExercise')}
     </button>
+    {#if training.templates.length}
+      <!-- Combine workouts, e.g. core after legs: each part still counts for its template. -->
+      <button type="button" class="btn-secondary py-3" onclick={() => (combineOpen = true)}>
+        <Icon name="copy" class="size-4" />
+        {t('workout.addTemplate')}
+      </button>
+    {/if}
     <button type="button" class="btn-danger" onclick={discard}>{t('workout.discard')}</button>
   </main>
 </div>
@@ -308,11 +325,22 @@
       {#if undone > 0}
         <p class="text-sm text-muted">{tc('finish.undone', undone)}</p>
       {/if}
-      <label class="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-3 text-sm">
-        <input type="checkbox" class="size-5 accent-accent" bind:checked={templateChoice} />
-        {template
-          ? t('finish.updateTemplate', { name: template.name })
-          : t('finish.createTemplate')}
+      <label class="flex items-start gap-3 rounded-xl bg-surface-2 px-3 py-3 text-sm">
+        <input
+          type="checkbox"
+          class="mt-0.5 size-5 shrink-0 accent-accent"
+          bind:checked={templateChoice}
+        />
+        <span>
+          <span class="block">
+            {parts.length === 0
+              ? t('finish.createTemplate')
+              : parts.length === 1
+                ? t('finish.updateTemplate', { name: parts[0]!.name })
+                : t('finish.updateTemplates', { names: partNames })}
+          </span>
+          <span class="mt-0.5 block text-xs text-muted">{t('finish.templateHint')}</span>
+        </span>
       </label>
     {/if}
     <button type="submit" class="btn bg-success py-3 text-bg hover:opacity-90">
@@ -321,3 +349,28 @@
     </button>
   </form>
 </dialog>
+
+<Sheet bind:open={combineOpen} title={t('workout.addTemplate')}>
+  <p class="mb-3 text-sm text-muted">{t('workout.addTemplateHint')}</p>
+  <ul class="flex flex-col gap-2">
+    {#each training.templates as template (template.id)}
+      {@const used = parts.some((p) => p.id === template.id)}
+      <li>
+        <button
+          type="button"
+          class="flex w-full items-center gap-3 rounded-xl bg-surface-2 px-3 py-2.5 text-left transition-colors hover:bg-line disabled:opacity-40"
+          disabled={used}
+          onclick={() => combine(template)}
+        >
+          <span class="min-w-0 flex-1">
+            <span class="block truncate font-medium">{template.name}</span>
+            <span class="block truncate text-xs text-muted">
+              {liftNames(template.exercises, training.liftById).join(', ')}
+            </span>
+          </span>
+          <Icon name="plus" class="size-4 shrink-0 text-muted" />
+        </button>
+      </li>
+    {/each}
+  </ul>
+</Sheet>

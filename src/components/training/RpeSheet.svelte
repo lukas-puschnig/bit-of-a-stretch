@@ -1,8 +1,20 @@
 <script lang="ts" module>
   /** Green (easy) through amber to red (nothing left), for an RPE from 6 to 10. */
+  const hue = (value: number) => 145 - ((Math.min(10, Math.max(6, value)) - 6) / 4) * 120
+
+  /** For bars and dots. Lightness per theme (app.css): bright on dark, deeper on light. */
   export function rpeColor(value: number): string {
-    const hue = 145 - ((Math.min(10, Math.max(6, value)) - 6) / 4) * 145
-    return `oklch(0.68 0.17 ${hue})`
+    return `oklch(var(--rpe-l) var(--rpe-c) ${hue(value)})`
+  }
+
+  /** For the RPE as text, readable on the surface in either theme. */
+  export function rpeText(value: number): string {
+    return `oklch(var(--rpe-text-l) var(--rpe-c) ${hue(value)})`
+  }
+
+  /** A tinted background behind `rpeText`. */
+  export function rpeFill(value: number): string {
+    return `color-mix(in oklab, ${rpeColor(value)} var(--rpe-fill), transparent)`
   }
 </script>
 

@@ -27,7 +27,7 @@
   } from '../../lib/training/workout'
   import Icon from '../Icon.svelte'
   import RestSheet from './RestSheet.svelte'
-  import RpeSheet, { rpeColor } from './RpeSheet.svelte'
+  import RpeSheet, { rpeFill, rpeText } from './RpeSheet.svelte'
   import SwipeRow from './SwipeRow.svelte'
 
   interface Props {
@@ -35,7 +35,7 @@
     lift: Lift | undefined
     /** Sets of the last time, matched by position. */
     previous: WorkoutSet[]
-    /** `live` has check-offs; `plan` edits planned values of a template. */
+    /** `live` has inputs and check-offs; `plan` only the sets of a template, without values. */
     mode: 'live' | 'plan'
     first: boolean
     last: boolean
@@ -66,8 +66,9 @@
   }: Props = $props()
 
   const tracking = $derived(lift?.tracking ?? 'weightReps')
-  const fields = $derived(FIELDS[tracking])
   const live = $derived(mode === 'live')
+  // A template plans no values: they always come from the last time.
+  const fields = $derived(live ? FIELDS[tracking] : [])
   const rpe = $derived(live && library.settings.showRpe)
   let menuOpen = $state(false)
   // The back gesture closes the menu or the swiped-open delete zone first.
@@ -304,7 +305,7 @@
       style:grid-template-columns={columns}
     >
       <span class="text-center">{t('set.header')}</span>
-      <span>{t('set.previous')}</span>
+      <span>{live ? t('set.previous') : t('set.lastTime')}</span>
       {#each fields as field (field)}
         <span class="text-center">{t(`field.${field}`)}</span>
       {/each}
@@ -372,7 +373,7 @@
             >
               {#each parts as part, k (k)}<span class="whitespace-nowrap">{part}</span>{/each}
               {#if prev.rpe !== undefined}
-                <span class="whitespace-nowrap" style:color={rpeColor(prev.rpe)}
+                <span class="font-medium whitespace-nowrap" style:color={rpeText(prev.rpe)}
                   >@&nbsp;{formatNumber(prev.rpe)}</span
                 >
               {/if}
@@ -403,13 +404,12 @@
             <button
               type="button"
               class={[
-                'grid h-8 place-items-center rounded-md text-xs font-semibold tabular-nums',
+                'grid h-8 place-items-center rounded-md text-xs font-bold tabular-nums',
                 set.rpe === undefined && 'font-normal text-muted/60',
                 set.rpe === undefined && !set.done && 'bg-tint/6',
               ]}
-              style:background={set.rpe !== undefined
-                ? `color-mix(in oklab, ${rpeColor(set.rpe)} 22%, transparent)`
-                : undefined}
+              style:color={set.rpe !== undefined ? rpeText(set.rpe) : undefined}
+              style:background={set.rpe !== undefined ? rpeFill(set.rpe) : undefined}
               aria-label={t('set.rpeLabel', { n: i + 1 })}
               onclick={() => openRpe(i)}
             >

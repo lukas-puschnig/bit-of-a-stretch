@@ -5,11 +5,13 @@ import type { Lift, Template, Workout } from '../training/types'
 import { parseHevy, templatesFromHistory } from '../training/hevy'
 import type { TrainingData } from '../training/validation'
 import {
+  combineTemplate,
   emptyWorkout,
   finishWorkout,
   templateFromWorkout,
   uid,
   workoutFromTemplate,
+  workoutParts,
 } from '../training/workout'
 import { freeName } from '../util/format'
 import { i18n } from '../i18n/i18n.svelte'
@@ -111,28 +113,68 @@ class Training {
     } else this.active = workoutFromTemplate(from, now)
   }
 
-  /** Saves the running workout to the history; optionally updates or creates a template. */
-  async finish(options: { endedAt: number; template?: 'update' | 'create' }) {
+  /** The existing templates a workout was made of, in order. */
+  partsOf(workout: Workout): Template[] {
+    return workoutParts(workout)
+      .map((id) => this.template(id))
+      .filter((t): t is Template => t !== undefined)
+  }
+
+  /**
+   * Adds another template's exercises to the running workout, e.g. core after
+   * legs. A name that was not changed becomes the combination, "Legs + Core".
+   */
+  combine(template: Template, defaultName: string) {
     if (!this.active) return
-    const done = finishWorkout($state.snapshot(this.active), options.endedAt)
+    const before = this.partsOf(this.active)
+    const autoName = [defaultName, before.map((t) => t.name).join(' + ')]
+    const combined = combineTemplate($state.snapshot(this.active), template)
+    if (!this.active.name.trim() || autoName.includes(this.active.name)) {
+      combined.name = this.partsOf(combined)
+        .map((t) => t.name)
+        .join(' + ')
+    }
+    this.active = combined
+  }
+
+  /**
+   * Saves the running workout to the history. `template` updates the templates
+   * it was made of with its exercises and sets (each keeps its name), or
+   * creates one when there is none.
+   */
+  async finish(options: { endedAt: number; template?: boolean }) {
+    if (!this.active) return
+    let done = finishWorkout($state.snapshot(this.active), options.endedAt)
     this.active = undefined
     if (done.exercises.length === 0) {
       await this.storage?.putActiveWorkout(undefined)
       return undefined
     }
-    this.workouts = [done, ...this.workouts].sort((a, b) => b.startedAt - a.startedAt)
-    await this.write(async (s) => {
-      await s.put('workouts', done)
-      await s.putActiveWorkout(undefined)
-    })
-    if (options.template === 'update' && done.templateId && this.template(done.templateId)) {
-      await this.saveTemplate(templateFromWorkout(done, done.templateId))
-    } else if (options.template === 'create') {
+    const parts = this.partsOf(done)
+    if (options.template && parts.length === 0) {
       const template = templateFromWorkout(done)
       await this.saveTemplate(template)
       // Link the new template, so the next run of it shows up as such.
-      await this.saveWorkout({ ...done, templateId: template.id })
+      done = { ...done, templateId: template.id }
+    } else if (options.template) {
+      for (const part of parts) {
+        const planned = templateFromWorkout(done, part.id, part.id)
+        if (!planned.exercises.length) continue
+        // The template keeps its own name and notes, not those of the workout.
+        await this.saveTemplate({
+          id: part.id,
+          name: part.name,
+          ...(part.notes && { notes: part.notes }),
+          exercises: planned.exercises,
+        })
+      }
     }
+    this.workouts = [done, ...this.workouts].sort((a, b) => b.startedAt - a.startedAt)
+    const saved = done
+    await this.write(async (s) => {
+      await s.put('workouts', saved)
+      await s.putActiveWorkout(undefined)
+    })
     return done
   }
 
