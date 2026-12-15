@@ -4,6 +4,7 @@ import {
   change,
   compareWorkout,
   e1rm,
+  exerciseVolume,
   liftSessions,
   setRecords,
   partSeries,
@@ -37,6 +38,14 @@ const history = [
 ]
 
 describe('stats', () => {
+  it('counts the body weight per rep for body-weight exercises', () => {
+    const pullUps = { liftId: 'pull-up', sets: [set(undefined, 10), set(undefined, 8)] }
+    expect(exerciseVolume(pullUps)).toBe(0)
+    expect(exerciseVolume(pullUps, (id) => (id === 'pull-up' ? 80 : 0))).toBe(1440)
+    const result = compareWorkout(history[0]!, history, () => 10)
+    expect(result.volume).toBe(45 * 15 + 45 * 10)
+  })
+
   it('estimates the one-rep max like Hevy', () => {
     expect(e1rm(100, 1)).toBe(100)
     expect(e1rm(60, 10)).toBeCloseTo(80)

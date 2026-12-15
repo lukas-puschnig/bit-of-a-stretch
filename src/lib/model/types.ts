@@ -81,6 +81,13 @@ export interface Settings {
   restDefault: number
   restAlert: RestAlert
   showRpe: boolean
+  /** Training: kilograms, counted per rep in the volume of body-weight exercises. */
+  bodyWeight?: number
+  /**
+   * Training: lasting notes per exercise, such as the seat setting of a
+   * machine. An empty note hides older notes from workouts or templates.
+   */
+  liftNotes: Record<string, string>
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -94,6 +101,7 @@ export const DEFAULT_SETTINGS: Settings = {
   restDefault: 90,
   restAlert: 'silent',
   showRpe: true,
+  liftNotes: {},
 }
 
 /** Defaults for new routines and exercises, and the step of the +/- buttons. */

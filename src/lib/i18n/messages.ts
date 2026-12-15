@@ -302,6 +302,8 @@ export const de = {
   'workout.confirmDiscard': 'Workout verwerfen? Alle Eingaben gehen verloren.',
   'workout.empty': 'Füge eine Übung hinzu, um loszulegen.',
   'workout.addTemplate': 'Vorlage dazunehmen',
+  'workout.progress': 'Fortschritt',
+  'workout.progressItem': '{name}: {done} von {total} Sätzen',
   'workout.addTemplateHint':
     'Ihre Übungen kommen ans Ende, z. B. Core nach Beinen. In Verlauf und Statistik zählt jeder Teil für seine eigene Vorlage.',
 
@@ -367,6 +369,8 @@ export const de = {
   'tsettings.alert.both': 'Ton und Vibration',
   'tsettings.rpe': 'RPE-Spalte',
   'tsettings.rpeHint': 'Gefühlte Anstrengung pro Satz, von 6 bis 10.',
+  'tsettings.bodyWeight': 'Körpergewicht (kg)',
+  'tsettings.bodyWeightHint': 'Zählt im Volumen von Übungen mit Körpergewicht, z. B. Klimmzüge.',
   'tsettings.notifications': 'Benachrichtigungen',
   'tsettings.notificationsHint': 'Meldet das Pausenende, auch wenn die App im Hintergrund ist.',
   'tsettings.allow': 'Erlauben',
@@ -381,8 +385,8 @@ export const de = {
   'block.moveUp': 'Nach oben',
   'block.moveDown': 'Nach unten',
   'block.replace': 'Übung ersetzen',
-  'block.note': 'Notiz',
-  'block.notePlaceholder': 'Notiz, z. B. Sitzeinstellung …',
+  'block.note': 'Notiz zur Übung',
+  'block.notePlaceholder': 'Bleibt gespeichert, z. B. Sitzeinstellung …',
   'block.remove': 'Übung entfernen',
   'block.unknown': 'Unbekannte Übung',
 
@@ -701,6 +705,7 @@ export const de = {
   'rpe.reserve.100': 'Keine Wiederholung mehr möglich',
   'block.stats': 'Statistik',
   'block.volumeVsLast': '{today} · letztes Mal {last}',
+  'block.lastVolume': 'Letztes Mal {last}',
   'record.new': 'Neuer Bestwert',
   'record.weight': 'Schwerstes Gewicht',
   'record.e1rm': 'Bestes 1RM (geschätzt)',
@@ -1036,6 +1041,8 @@ export const en: Record<MessageKey, string> = {
   'workout.confirmDiscard': 'Discard this workout? Everything you entered is lost.',
   'workout.empty': 'Add an exercise to get going.',
   'workout.addTemplate': 'Add a template',
+  'workout.progress': 'Progress',
+  'workout.progressItem': '{name}: {done} of {total} sets',
   'workout.addTemplateHint':
     'Its exercises go to the end, e.g. core after legs. In history and stats each part counts for its own template.',
 
@@ -1101,6 +1108,8 @@ export const en: Record<MessageKey, string> = {
   'tsettings.alert.both': 'Sound and vibration',
   'tsettings.rpe': 'RPE column',
   'tsettings.rpeHint': 'Perceived exertion per set, from 6 to 10.',
+  'tsettings.bodyWeight': 'Body weight (kg)',
+  'tsettings.bodyWeightHint': 'Counts in the volume of body-weight exercises such as pull-ups.',
   'tsettings.notifications': 'Notifications',
   'tsettings.notificationsHint':
     'Announces the end of a rest, even with the app in the background.',
@@ -1116,8 +1125,8 @@ export const en: Record<MessageKey, string> = {
   'block.moveUp': 'Move up',
   'block.moveDown': 'Move down',
   'block.replace': 'Replace exercise',
-  'block.note': 'Note',
-  'block.notePlaceholder': 'Note, e.g. seat setting …',
+  'block.note': 'Exercise note',
+  'block.notePlaceholder': 'Kept for next time, e.g. seat setting …',
   'block.remove': 'Remove exercise',
   'block.unknown': 'Unknown exercise',
 
@@ -1430,6 +1439,7 @@ export const en: Record<MessageKey, string> = {
   'rpe.reserve.100': 'Nothing left',
   'block.stats': 'Statistics',
   'block.volumeVsLast': '{today} · last time {last}',
+  'block.lastVolume': 'Last time {last}',
   'record.new': 'New record',
   'record.weight': 'Heaviest weight',
   'record.e1rm': 'Best 1RM (estimated)',

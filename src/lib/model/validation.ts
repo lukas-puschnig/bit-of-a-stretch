@@ -140,6 +140,17 @@ export function parseSettings(value: unknown): Settings {
     restDefault: optionalSeconds(value, 'restDefault', 'settings') ?? DEFAULT_SETTINGS.restDefault,
     restAlert: REST_ALERTS.find((a) => a === value.restAlert) ?? DEFAULT_SETTINGS.restAlert,
     showRpe: typeof value.showRpe === 'boolean' ? value.showRpe : DEFAULT_SETTINGS.showRpe,
+    ...(typeof value.bodyWeight === 'number' &&
+      Number.isFinite(value.bodyWeight) &&
+      value.bodyWeight > 0 &&
+      value.bodyWeight < 500 && { bodyWeight: value.bodyWeight }),
+    liftNotes: isObject(value.liftNotes)
+      ? Object.fromEntries(
+          Object.entries(value.liftNotes).filter(
+            (entry): entry is [string, string] => typeof entry[1] === 'string',
+          ),
+        )
+      : {},
   }
 }
 

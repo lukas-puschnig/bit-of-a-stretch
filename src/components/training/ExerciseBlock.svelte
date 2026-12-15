@@ -3,6 +3,7 @@
   import { t } from '../../lib/i18n/i18n.svelte'
   import { href } from '../../lib/router.svelte'
   import { library } from '../../lib/stores/library.svelte'
+  import { training } from '../../lib/stores/training.svelte'
   import { formatVolume } from '../../lib/training/actions'
   import { unlockSound } from '../../lib/training/alerts'
   import { exerciseVolume, setRecords, type Bests } from '../../lib/training/stats'
@@ -71,6 +72,22 @@
   const fields = $derived(live ? FIELDS[tracking] : [])
   const rpe = $derived(live && library.settings.showRpe)
   let menuOpen = $state(false)
+
+  /** The exercise's lasting note (e.g. machine settings), the same in every workout. */
+  const savedNote = $derived(lift ? training.liftNote(lift.id) : '')
+  let noteDraft = $state<string>()
+  let noteField: HTMLTextAreaElement | undefined = $state()
+  const noteShown = $derived(noteDraft !== undefined || savedNote !== '')
+
+  function openNote() {
+    noteDraft = savedNote
+    requestAnimationFrame(() => noteField?.focus())
+  }
+
+  function saveNote() {
+    if (lift && noteDraft !== undefined) void training.setLiftNote(lift.id, noteDraft)
+    noteDraft = undefined
+  }
   // The back gesture closes the menu or the swiped-open delete zone first.
   $effect(() => {
     if (menuOpen) return onBack(() => (menuOpen = false))
@@ -87,7 +104,7 @@
   const records = $derived(
     live && prior ? setRecords(exercise.sets, tracking, prior) : exercise.sets.map(() => []),
   )
-  const volume = $derived(exerciseVolume(exercise))
+  const volume = $derived(exerciseVolume(exercise, training.bodyLoad))
 
   /** What an empty field takes when the set is checked off; shown as its placeholder. */
   const defaults = $derived(setDefaults(exercise.sets, previous, fields))
@@ -188,7 +205,12 @@
   <header class="flex items-center gap-2 py-2 pr-1 pl-3">
     <div class="min-w-0 flex-1">
       <h3 class="truncate font-semibold text-accent">{lift?.name ?? t('block.unknown')}</h3>
-      {#if live && previousVolume && volume > 0}
+      {#if live && previousVolume && volume === 0}
+        <!-- Before the first set: what to beat. -->
+        <p class="truncate text-xs text-muted tabular-nums">
+          {t('block.lastVolume', { last: formatVolume(previousVolume) })}
+        </p>
+      {:else if live && previousVolume && volume > 0}
         <!-- Today's volume against last time, so the session's standing is clear. -->
         <p
           class={[
@@ -246,12 +268,12 @@
               href={href({ name: 'lift-stats', id: lift.id })}>{t('block.stats')}</a
             >
           {/if}
-          {#if exercise.notes === undefined}
+          {#if lift && !noteShown}
             <button
               type="button"
               role="menuitem"
               class="px-3 py-2 text-left hover:bg-tint/8"
-              onclick={() => menu(() => (exercise.notes = ''))}>{t('block.note')}</button
+              onclick={() => menu(openNote)}>{t('block.note')}</button
             >
           {/if}
           <button
@@ -285,17 +307,20 @@
     </div>
   </header>
 
-  {#if exercise.notes !== undefined}
-    <div class="px-3 pb-2">
+  {#if lift && noteShown}
+    <!-- Kept per exercise, not per workout: it shows up every time. -->
+    <div class="flex items-start gap-1.5 px-3 pb-2">
+      <Icon name="sliders" class="mt-2 size-3.5 shrink-0 text-muted" />
       <textarea
-        class="w-full resize-none rounded-lg bg-tint/5 px-2.5 py-1.5 text-sm placeholder:text-muted/70 focus:outline-none"
+        bind:this={noteField}
+        class="field-sizing-content min-h-8 w-full resize-none rounded-lg bg-tint/5 px-2.5 py-1.5 text-sm placeholder:text-muted/70 focus:outline-none"
         rows="1"
         placeholder={t('block.notePlaceholder')}
         aria-label={t('block.note')}
-        bind:value={exercise.notes}
-        onblur={() => {
-          if (!exercise.notes?.trim()) delete exercise.notes
-        }}></textarea>
+        value={noteDraft ?? savedNote}
+        onfocus={() => (noteDraft ??= savedNote)}
+        oninput={(e) => (noteDraft = e.currentTarget.value)}
+        onblur={saveNote}></textarea>
     </div>
   {/if}
 

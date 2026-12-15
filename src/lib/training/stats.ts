@@ -1,5 +1,5 @@
 import type { Tracking, Workout, WorkoutExercise, WorkoutSet } from './types'
-import { partOf, setVolume, workoutParts } from './workout'
+import { partOf, setVolume, workoutParts, type BodyLoad } from './workout'
 
 /**
  * Progress over time, modelled on Hevy: personal records per set, sessions of
@@ -99,8 +99,15 @@ export function setRecords(
   })
 }
 
-export function exerciseVolume(exercise: Pick<WorkoutExercise, 'sets'>): number {
-  return exercise.sets.reduce((sum, s) => sum + setVolume(s), 0)
+const noLoad: BodyLoad = () => 0
+
+/** Kilograms moved in an exercise's working sets; body-weight exercises count `load`. */
+export function exerciseVolume(
+  exercise: Pick<WorkoutExercise, 'sets' | 'liftId'>,
+  load: BodyLoad = noLoad,
+): number {
+  const base = load(exercise.liftId)
+  return exercise.sets.reduce((sum, s) => sum + setVolume(s, base), 0)
 }
 
 const totalReps = (sets: readonly WorkoutSet[]) =>
@@ -121,6 +128,7 @@ export function liftSessions(
   history: readonly Workout[],
   liftId: string,
   tracking: Tracking,
+  load: BodyLoad = noLoad,
 ): Session[] {
   const sessions: Session[] = []
   for (const workout of history) {
@@ -132,7 +140,7 @@ export function liftSessions(
       date: workout.startedAt,
       sets,
       best: sets.reduce<Bests>((b, s) => mergeBests(b, setBests(s, tracking)), {}),
-      volume: exerciseVolume({ sets }),
+      volume: exerciseVolume({ sets, liftId }, load),
       reps: totalReps(sets),
     })
   }
@@ -145,8 +153,9 @@ export function previousSession(
   liftId: string,
   tracking: Tracking,
   before: number,
+  load: BodyLoad = noLoad,
 ): Session | undefined {
-  return liftSessions(history, liftId, tracking)
+  return liftSessions(history, liftId, tracking, load)
     .filter((s) => s.date < before)
     .at(-1)
 }
@@ -181,16 +190,18 @@ export interface WorkoutComparison {
   series: { id: string; date: number; volume: number; current: boolean }[]
 }
 
-const workoutVolume = (w: Workout) => w.exercises.reduce((sum, e) => sum + exerciseVolume(e), 0)
+const workoutVolume = (w: Workout, load: BodyLoad) =>
+  w.exercises.reduce((sum, e) => sum + exerciseVolume(e, load), 0)
 
 export function compareWorkout(
   workout: Workout,
   history: readonly Workout[],
+  load: BodyLoad = noLoad,
   limit = 10,
 ): WorkoutComparison {
   const earlier = similarWorkouts(history, workout)
-  const volume = workoutVolume(workout)
-  const volumes = earlier.map(workoutVolume)
+  const volume = workoutVolume(workout, load)
+  const volumes = earlier.map((w) => workoutVolume(w, load))
   const recent = volumes.slice(0, 5)
   return {
     volume,
@@ -247,6 +258,7 @@ export function partSeries(
   history: readonly Workout[],
   since: number,
   names: (templateId: string) => string | undefined,
+  load: BodyLoad = noLoad,
 ): PartSeries[] {
   const series = new Map<string, PartSeries>()
   for (const workout of [...history].sort((a, b) => a.startedAt - b.startedAt)) {
@@ -254,7 +266,7 @@ export function partSeries(
     const volumes = new Map<string, number>()
     for (const exercise of workout.exercises) {
       const key = partKey(workout, exercise)
-      volumes.set(key, (volumes.get(key) ?? 0) + exerciseVolume(exercise))
+      volumes.set(key, (volumes.get(key) ?? 0) + exerciseVolume(exercise, load))
     }
     for (const [key, volume] of volumes) {
       const name = key.startsWith('name:') ? workout.name.trim() : (names(key) ?? workout.name)

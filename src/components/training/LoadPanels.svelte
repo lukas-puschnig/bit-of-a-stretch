@@ -26,7 +26,9 @@
 
   const now = Date.now()
   const since = $derived(startOfWeek() - (weeks - 1) * 7 * 864e5)
-  const series = $derived(partSeries(training.workouts, since, (id) => training.template(id)?.name))
+  const series = $derived(
+    partSeries(training.workouts, since, (id) => training.template(id)?.name, training.bodyLoad),
+  )
 
   const percent = (ratio: number) =>
     `${ratio > 0 ? '+' : ratio < 0 ? '−' : '±'}${Math.abs(Math.round(ratio * 100))} %`

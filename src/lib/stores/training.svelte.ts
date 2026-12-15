@@ -15,7 +15,7 @@ import {
 } from '../training/workout'
 import { freeName } from '../util/format'
 import { i18n } from '../i18n/i18n.svelte'
-import type { ImportMode } from './library.svelte'
+import { library, type ImportMode } from './library.svelte'
 
 /** Writes of the running workout are batched while typing. */
 const SAVE_DELAY_MS = 400
@@ -40,6 +40,30 @@ class Training {
     ),
   )
   readonly liftById = $derived(new Map(this.lifts.map((l) => [l.id, l])))
+
+  /** The body weight from the settings for body-weight exercises, else 0; see BodyLoad. */
+  readonly bodyLoad = (liftId: string): number =>
+    this.liftById.get(liftId)?.tracking === 'reps' ? (library.settings.bodyWeight ?? 0) : 0
+
+  /**
+   * The lasting note of an exercise, such as a machine's seat setting. Until
+   * one is written, the newest note from a workout or template stands in.
+   */
+  liftNote(liftId: string): string {
+    const notes = library.settings.liftNotes
+    if (liftId in notes) return notes[liftId]!
+    const from = (list: readonly { exercises: { liftId: string; notes?: string }[] }[]) =>
+      list.flatMap((w) => w.exercises).find((e) => e.liftId === liftId && e.notes?.trim())?.notes
+    return from(this.workouts) ?? from(this.templates) ?? ''
+  }
+
+  async setLiftNote(liftId: string, note: string) {
+    const trimmed = note.trim()
+    if (trimmed === this.liftNote(liftId)) return
+    await library.updateSettings({
+      liftNotes: { ...library.settings.liftNotes, [liftId]: trimmed },
+    })
+  }
 
   private storage: Storage | undefined
   private saveTimer: ReturnType<typeof setTimeout> | undefined

@@ -16,6 +16,14 @@
   let permission = $state<Permission>('unsupported')
   onMount(() => void notificationPermission().then((p) => (permission = p)))
 
+  function setBodyWeight(text: string) {
+    const value = Number(text.replace(',', '.'))
+    const valid = Number.isFinite(value) && value > 0 && value < 500
+    void library.updateSettings({
+      bodyWeight: text.trim() && valid ? Math.round(value * 10) / 10 : undefined,
+    })
+  }
+
   async function allow() {
     permission = await requestNotifications()
   }
@@ -55,6 +63,23 @@
         {/each}
       </select>
     </div>
+  </div>
+
+  <div>
+    <label class="label" for="body-weight">{t('tsettings.bodyWeight')}</label>
+    <input
+      id="body-weight"
+      class="field max-w-40"
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      placeholder="–"
+      value={library.settings.bodyWeight === undefined
+        ? ''
+        : String(library.settings.bodyWeight).replace('.', ',')}
+      onchange={(e) => setBodyWeight(e.currentTarget.value)}
+    />
+    <p class="mt-1 text-xs text-muted">{t('tsettings.bodyWeightHint')}</p>
   </div>
 
   <Switch

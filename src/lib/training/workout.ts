@@ -127,8 +127,15 @@ export function restFor(exercise: WorkoutExercise, fallback: number): number {
   return exercise.rest ?? fallback
 }
 
-export function setVolume(set: WorkoutSet): number {
-  return set.done && set.kind !== 'warmup' ? (set.weight ?? 0) * (set.reps ?? 0) : 0
+/**
+ * Weight per rep that a set does not record, by exercise: the body weight for
+ * body-weight exercises, 0 for the rest.
+ */
+export type BodyLoad = (liftId: string) => number
+
+/** Kilograms moved in a checked working set; `base` is added to each rep's weight. */
+export function setVolume(set: WorkoutSet, base = 0): number {
+  return set.done && set.kind !== 'warmup' ? (base + (set.weight ?? 0)) * (set.reps ?? 0) : 0
 }
 
 export interface WorkoutStats {
@@ -139,12 +146,25 @@ export interface WorkoutStats {
   volume: number
 }
 
-export function workoutStats(workout: Workout, now = Date.now()): WorkoutStats {
-  const sets = workout.exercises.flatMap((e) => e.sets).filter((s) => s.done)
+export function workoutStats(
+  workout: Workout,
+  now = Date.now(),
+  load: BodyLoad = () => 0,
+): WorkoutStats {
+  let sets = 0
+  let volume = 0
+  for (const exercise of workout.exercises) {
+    const base = load(exercise.liftId)
+    for (const set of exercise.sets) {
+      if (!set.done) continue
+      sets++
+      volume += setVolume(set, base)
+    }
+  }
   return {
     duration: Math.max(0, Math.floor(((workout.endedAt ?? now) - workout.startedAt) / 1000)),
-    sets: sets.length,
-    volume: sets.reduce((sum, s) => sum + setVolume(s), 0),
+    sets,
+    volume,
   }
 }
 

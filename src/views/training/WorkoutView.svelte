@@ -29,11 +29,26 @@
   const ticker = setInterval(() => (now = Date.now()), 1000)
   onDestroy(() => clearInterval(ticker))
 
-  const stats = $derived(workoutStats(workout, now))
+  const stats = $derived(workoutStats(workout, now, training.bodyLoad))
   const lap = $derived(
     Math.max(0, Math.floor((now - (workout.lapStartedAt ?? workout.startedAt)) / 1000)),
   )
   const undone = $derived(workout.exercises.flatMap((e) => e.sets).filter((s) => !s.done).length)
+
+  /** The first exercise with sets still to do: where the workout stands. */
+  const current = $derived(workout.exercises.findIndex((e) => e.sets.some((s) => !s.done)))
+  const finished = $derived(
+    workout.exercises.filter((e) => e.sets.length > 0 && e.sets.every((s) => s.done)).length,
+  )
+
+  /** Scrolls an exercise to just below the sticky header. */
+  function scrollToBlock(id: string) {
+    const el = document.getElementById(`block-${id}`)
+    if (!el) return
+    const header = document.querySelector('[data-sticky-top]')?.getBoundingClientRect().bottom ?? 0
+    const top = el.getBoundingClientRect().top + window.scrollY - header - 12
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+  }
 
   let picker = $state<{ mode: 'add' | 'replace'; index?: number }>()
   let finishDialog: HTMLDialogElement | undefined = $state()
@@ -180,6 +195,58 @@
         <span class="block font-semibold tabular-nums">{formatSeconds(lap)}</span>
       </button>
     </div>
+    {#if workout.exercises.length}
+      <!-- Overview: a dot per set, grouped by exercise; tap a group to jump there. -->
+      <nav
+        class="mx-auto flex max-w-3xl items-center gap-2 px-3 pb-2"
+        aria-label={t('workout.progress')}
+      >
+        <div class="flex min-w-0 flex-1 items-center">
+          {#each workout.exercises as block, i (block.id)}
+            {@const done = block.sets.filter((s) => s.done).length}
+            {@const complete = block.sets.length > 0 && done === block.sets.length}
+            {#if i > 0}
+              <span
+                class={[
+                  'h-0.5 min-w-1.5 flex-1 rounded-full',
+                  complete && workout.exercises[i - 1]!.sets.every((s) => s.done)
+                    ? 'bg-success/60'
+                    : 'bg-line',
+                ]}
+              ></span>
+            {/if}
+            <button
+              type="button"
+              class={[
+                'flex h-5 min-w-0 shrink items-center gap-0.75 rounded-full px-1 transition-colors',
+                i === current ? 'bg-accent/15' : 'hover:bg-tint/8',
+              ]}
+              aria-label={t('workout.progressItem', {
+                name: training.liftById.get(block.liftId)?.name ?? t('block.unknown'),
+                done,
+                total: block.sets.length,
+              })}
+              aria-current={i === current ? 'step' : undefined}
+              onclick={() => scrollToBlock(block.id)}
+            >
+              {#each block.sets as set (set.id)}
+                <span
+                  class={[
+                    'size-2 min-w-0.75 shrink rounded-full',
+                    set.done ? 'bg-success' : i === current ? 'bg-accent/60' : 'bg-tint/20',
+                  ]}
+                ></span>
+              {:else}
+                <span class="size-2 shrink rounded-full border border-tint/30"></span>
+              {/each}
+            </button>
+          {/each}
+        </div>
+        <span class="shrink-0 text-xs text-muted tabular-nums">
+          {finished}/{workout.exercises.length}
+        </span>
+      </nav>
+    {/if}
     {#if rest}
       <div class="mx-auto flex max-w-3xl items-center gap-2 px-3 pb-2" role="timer">
         <div
@@ -237,25 +304,28 @@
   <main class="mx-auto flex max-w-3xl flex-col gap-3 px-3 pt-4">
     {#each workout.exercises as block, i (block.id)}
       {@const tracking = training.liftById.get(block.liftId)?.tracking ?? 'weightReps'}
-      <ExerciseBlock
-        prior={bestsBefore(training.workouts, block.liftId, tracking, workout.startedAt)}
-        previousVolume={previousSession(
-          training.workouts,
-          block.liftId,
-          tracking,
-          workout.startedAt,
-        )?.volume}
-        exercise={block}
-        lift={training.liftById.get(block.liftId)}
-        previous={previousSets(training.workouts, block.liftId, workout.startedAt)}
-        mode="live"
-        first={i === 0}
-        last={i === workout.exercises.length - 1}
-        onmove={(by) => move(i, by)}
-        onremove={() => workout.exercises.splice(i, 1)}
-        onreplace={() => (picker = { mode: 'replace', index: i })}
-        onsetdone={() => setDone(block)}
-      />
+      <div id="block-{block.id}">
+        <ExerciseBlock
+          prior={bestsBefore(training.workouts, block.liftId, tracking, workout.startedAt)}
+          previousVolume={previousSession(
+            training.workouts,
+            block.liftId,
+            tracking,
+            workout.startedAt,
+            training.bodyLoad,
+          )?.volume}
+          exercise={block}
+          lift={training.liftById.get(block.liftId)}
+          previous={previousSets(training.workouts, block.liftId, workout.startedAt)}
+          mode="live"
+          first={i === 0}
+          last={i === workout.exercises.length - 1}
+          onmove={(by) => move(i, by)}
+          onremove={() => workout.exercises.splice(i, 1)}
+          onreplace={() => (picker = { mode: 'replace', index: i })}
+          onsetdone={() => setDone(block)}
+        />
+      </div>
     {:else}
       <p class="card p-8 text-center text-muted">{t('workout.empty')}</p>
     {/each}

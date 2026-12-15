@@ -27,7 +27,7 @@
 
   let { workout }: Props = $props()
 
-  const stats = $derived(workoutStats(workout))
+  const stats = $derived(workoutStats(workout, undefined, training.bodyLoad))
   let message = $state<string>()
 
   const KIND_COLOR: Record<SetKind, string> = {
@@ -84,12 +84,13 @@
         tracking,
         bestsBefore(training.workouts, block.liftId, tracking, workout.startedAt),
       )}
-      {@const volume = exerciseVolume(block)}
+      {@const volume = exerciseVolume(block, training.bodyLoad)}
       {@const before = previousSession(
         training.workouts,
         block.liftId,
         tracking,
         workout.startedAt,
+        training.bodyLoad,
       )}
       {@const delta = change(volume, before?.volume)}
       <article class="card p-3">

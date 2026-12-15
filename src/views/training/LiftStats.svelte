@@ -28,7 +28,9 @@
 
   type Metric = RecordKind | 'volume' | 'totalReps'
 
-  const sessions = $derived(liftSessions(training.workouts, lift.id, lift.tracking))
+  const sessions = $derived(
+    liftSessions(training.workouts, lift.id, lift.tracking, training.bodyLoad),
+  )
   const allTime = $derived(sessions.reduce<Bests>((b, s) => mergeBests(b, s.best), {}))
   const bestVolume = $derived(Math.max(0, ...sessions.map((s) => s.volume)))
 

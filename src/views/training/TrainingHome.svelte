@@ -115,7 +115,7 @@
     {:else}
       <ul class="flex flex-col overflow-hidden card">
         {#each history as workout (workout.id)}
-          {@const stats = workoutStats(workout)}
+          {@const stats = workoutStats(workout, undefined, training.bodyLoad)}
           <li class="border-b border-line/50 last:border-b-0">
             <a
               class="flex items-center gap-3 px-3 py-2.5 hover:bg-tint/5"

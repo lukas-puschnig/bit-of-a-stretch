@@ -27,7 +27,7 @@
     const from = dayStarts[0]!
     const to = from + 7 * 864e5 + 3_600_000
     const workouts = training.workouts.filter((w) => w.startedAt >= from && w.startedAt < to)
-    const stats = workouts.map((w) => workoutStats(w))
+    const stats = workouts.map((w) => workoutStats(w, undefined, training.bodyLoad))
     return {
       count: workouts.length,
       duration: stats.reduce((s, x) => s + x.duration, 0),

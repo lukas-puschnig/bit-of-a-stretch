@@ -27,7 +27,7 @@
 
   let { workout }: Props = $props()
 
-  const comparison = $derived(compareWorkout(workout, training.workouts))
+  const comparison = $derived(compareWorkout(workout, training.workouts, training.bodyLoad))
   const vsLast = $derived(change(comparison.volume, comparison.previous?.volume))
   const vsAverage = $derived(change(comparison.volume, comparison.average))
 
