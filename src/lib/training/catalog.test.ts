@@ -31,3 +31,14 @@ describe('starter templates', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 })
+
+describe('catalog lifts', () => {
+  it('count body weight only where the body is the load', () => {
+    const shares = Object.fromEntries(
+      catalogLifts('de')
+        .filter((l) => l.bodyWeightShare)
+        .map((l) => [l.id, l.bodyWeightShare]),
+    )
+    expect(shares).toEqual({ 'pull-up': 1, 'chin-up': 1, dip: 1, 'push-up': 0.65 })
+  })
+})

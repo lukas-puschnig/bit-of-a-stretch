@@ -34,6 +34,11 @@ export interface Lift {
   name: string
   muscle: Muscle
   tracking: Tracking
+  /**
+   * Share of the body weight moved per rep, 0–1, for body-weight exercises
+   * (pull-ups 1, push-ups 0.65). Unset counts no body weight in the volume.
+   */
+  bodyWeightShare?: number
   notes?: string
   /** True for exercises the user created; catalog exercises are not stored. */
   custom?: boolean

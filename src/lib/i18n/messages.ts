@@ -370,7 +370,8 @@ export const de = {
   'tsettings.rpe': 'RPE-Spalte',
   'tsettings.rpeHint': 'Gefühlte Anstrengung pro Satz, von 6 bis 10.',
   'tsettings.bodyWeight': 'Körpergewicht (kg)',
-  'tsettings.bodyWeightHint': 'Zählt im Volumen von Übungen mit Körpergewicht, z. B. Klimmzüge.',
+  'tsettings.bodyWeightHint':
+    'Zählt im Volumen von Klimmzügen und Dips voll, bei Liegestützen zu 65 %; bei eigenen Übungen, wenn eingeschaltet.',
   'tsettings.notifications': 'Benachrichtigungen',
   'tsettings.notificationsHint': 'Meldet das Pausenende, auch wenn die App im Hintergrund ist.',
   'tsettings.allow': 'Erlauben',
@@ -415,6 +416,8 @@ export const de = {
   'lifts.muscle': 'Muskelgruppe',
   'lifts.tracking': 'Erfassung',
 
+  'lifts.bodyWeight': 'Körpergewicht zählt im Volumen',
+  'lifts.bodyWeightHint': 'Für Übungen, bei denen du dich selbst hebst, z. B. Klimmzüge.',
   'tracking.weightReps': 'Gewicht × Wiederholungen',
   'tracking.reps': 'Wiederholungen',
   'tracking.duration': 'Zeit',
@@ -1109,7 +1112,8 @@ export const en: Record<MessageKey, string> = {
   'tsettings.rpe': 'RPE column',
   'tsettings.rpeHint': 'Perceived exertion per set, from 6 to 10.',
   'tsettings.bodyWeight': 'Body weight (kg)',
-  'tsettings.bodyWeightHint': 'Counts in the volume of body-weight exercises such as pull-ups.',
+  'tsettings.bodyWeightHint':
+    'Counts fully in the volume of pull-ups and dips, 65 % for push-ups; for your own exercises when switched on.',
   'tsettings.notifications': 'Notifications',
   'tsettings.notificationsHint':
     'Announces the end of a rest, even with the app in the background.',
@@ -1155,6 +1159,8 @@ export const en: Record<MessageKey, string> = {
   'lifts.muscle': 'Muscle group',
   'lifts.tracking': 'Tracking',
 
+  'lifts.bodyWeight': 'Body weight counts in the volume',
+  'lifts.bodyWeightHint': 'For exercises where you lift yourself, such as pull-ups.',
   'tracking.weightReps': 'Weight × reps',
   'tracking.reps': 'Reps',
   'tracking.duration': 'Time',

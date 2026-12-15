@@ -62,6 +62,10 @@ export function parseLift(value: unknown, path = 'lift'): Lift {
     name: text(obj, 'name', path),
     muscle: MUSCLES.find((m) => m === obj.muscle) ?? 'fullBody',
     tracking: TRACKING.find((t) => t === obj.tracking) ?? 'weightReps',
+    bodyWeightShare:
+      typeof obj.bodyWeightShare === 'number' && obj.bodyWeightShare > 0 && obj.bodyWeightShare <= 1
+        ? obj.bodyWeightShare
+        : undefined,
     notes: optionalText(obj, 'notes'),
     custom: obj.custom === true ? true : undefined,
   })

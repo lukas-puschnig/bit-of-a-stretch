@@ -41,9 +41,12 @@ class Training {
   )
   readonly liftById = $derived(new Map(this.lifts.map((l) => [l.id, l])))
 
-  /** The body weight from the settings for body-weight exercises, else 0; see BodyLoad. */
-  readonly bodyLoad = (liftId: string): number =>
-    this.liftById.get(liftId)?.tracking === 'reps' ? (library.settings.bodyWeight ?? 0) : 0
+  /** The share of the body weight (settings) that a body-weight exercise moves, else 0; see BodyLoad. */
+  readonly bodyLoad = (liftId: string): number => {
+    const lift = this.liftById.get(liftId)
+    if (lift?.tracking !== 'reps' || !lift.bodyWeightShare) return 0
+    return (library.settings.bodyWeight ?? 0) * lift.bodyWeightShare
+  }
 
   /**
    * The lasting note of an exercise, such as a machine's seat setting. Until

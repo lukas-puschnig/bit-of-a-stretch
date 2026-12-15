@@ -12,6 +12,7 @@
   import { AutoSaver } from '../../lib/util/autosave'
   import { createId } from '../../lib/util/format'
   import Icon from '../Icon.svelte'
+  import Switch from '../Switch.svelte'
 
   interface Props {
     /** The exercise to edit, `null` for a new one, `undefined` when closed. */
@@ -29,6 +30,7 @@
   let muscle = $state<Muscle>('chest')
   let tracking = $state<Tracking>('weightReps')
   let notes = $state('')
+  let bodyWeight = $state(false)
 
   $effect(() => {
     if (lift === undefined) {
@@ -39,6 +41,7 @@
     muscle = lift?.muscle ?? 'chest'
     tracking = lift?.tracking ?? 'weightReps'
     notes = lift?.notes ?? ''
+    bodyWeight = !!lift?.bodyWeightShare
     lastSaved = untrack(() => JSON.stringify(build()))
     dialog?.showModal()
   })
@@ -72,6 +75,8 @@
       name: name.trim(),
       muscle,
       tracking,
+      // Custom exercises count all of it; the catalog knows finer shares.
+      ...(tracking === 'reps' && bodyWeight && { bodyWeightShare: lift?.bodyWeightShare ?? 1 }),
       ...(notes.trim() && { notes: notes.trim() }),
       custom: true,
     }
@@ -132,6 +137,14 @@
         {/each}
       </div>
     </fieldset>
+    {#if tracking === 'reps'}
+      <Switch
+        label={t('lifts.bodyWeight')}
+        hint={t('lifts.bodyWeightHint')}
+        checked={bodyWeight}
+        onchange={(value) => (bodyWeight = value)}
+      />
+    {/if}
     <div>
       <label class="label" for="lift-notes">{t('exercise.notes')}</label>
       <textarea id="lift-notes" class="field" rows="2" bind:value={notes}></textarea>
